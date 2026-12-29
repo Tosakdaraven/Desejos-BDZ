@@ -46,6 +46,11 @@ public final class Rede {
             });
             c.get().setPacketHandled(true);
         });
+        CANAL.registerMessage(4, Radar.class, (m, b) -> {
+            b.writeVarIntArray(m.x);
+            b.writeVarIntArray(m.z);
+        }, b -> new Radar(b.readVarIntArray(), b.readVarIntArray()), (m, c) -> noCliente(c,
+                () -> com.exemplo.desejos.client.Radar.receber(m.x, m.z)));
         CANAL.registerMessage(3, Pulo.class, (m, b) -> {}, b -> new Pulo(), (m, c) -> {
             ServerPlayer jogador = c.get().getSender();
             c.get().enqueueWork(() -> {
@@ -53,6 +58,12 @@ public final class Rede {
             });
             c.get().setPacketHandled(true);
         });
+    }
+
+    public record Radar(int[] x, int[] z) {}
+
+    public static void enviarRadar(ServerPlayer jogador, int[] x, int[] z) {
+        CANAL.send(PacketDistributor.PLAYER.with(() -> jogador), new Radar(x.clone(), z.clone()));
     }
 
     private static void noCliente(Supplier<NetworkEvent.Context> contexto, Runnable acao) {

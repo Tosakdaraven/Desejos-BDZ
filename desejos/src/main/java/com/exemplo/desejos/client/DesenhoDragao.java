@@ -30,9 +30,11 @@ public class DesenhoDragao extends EntityRenderer<Dragao> {
         switch (dragao.fase()) {
             case Dragao.RITUAL -> ritual(pose, buffers, t, tempo);
             case Dragao.SURGINDO -> {
-                float s = suave(tempo / Dragao.T_SURGIR);
                 circulo(pose, buffers, t, 1);
-                corpo(pose, buffers, t, s, 0, 255);
+                // quase constante: a cabeça sobe e o corpo vem atrás, devagar
+                float x = Mth.clamp(tempo / Dragao.T_SURGIR, 0, 1);
+                float avanco = Mth.lerp(0.5F, x, suave(x));
+                corpo(pose, buffers, t, avanco, 0.15F, 255);
             }
             case Dragao.ESPERANDO -> {
                 circulo(pose, buffers, t, 1);
@@ -83,15 +85,19 @@ public class DesenhoDragao extends EntityRenderer<Dragao> {
         }
     }
 
+    /** Primeiro todas sobem juntas ao céu; depois cada uma segue para um lado. */
     private void partida(PoseStack pose, MultiBufferSource buffers, float t) {
-        float d = t * t * 0.02F;
+        float subida = suave(t / 55);
+        float d = Math.max(0, t - 65);
+        d = d * d * 0.015F;
         for (int i = 0; i < 7; i++) {
-            float a = Mth.TWO_PI * i / 7;
+            float a = Mth.TWO_PI * i / 7 + Math.min(t, 65) * 0.06F;
             Vec3 direcao = new Vec3(Mth.cos(a), 0, Mth.sin(a));
-            Vec3 p = direcao.scale(2.2 + d).add(0, 1.8 + Math.min(d * 0.6, 30), 0);
+            Vec3 p = direcao.scale(2.2 + d).add(0, 1.8 + subida * 45, 0);
             orbe(pose, buffers, p, 1);
-            Formas.barra(pose, buffers.getBuffer(Formas.VIDRO), p, p.subtract(direcao.scale(Math.min(d, 8))),
-                    0.5, 0.02, 0xB8A8FF, 150, Formas.CLARO);
+            Vec3 rastro = d > 0 ? p.subtract(direcao.scale(Math.min(d, 10)))
+                    : p.subtract(0, Math.min(10, subida * (1 - subida) * 30), 0);
+            Formas.barra(pose, buffers.getBuffer(Formas.VIDRO), p, rastro, 0.5, 0.02, 0xB8A8FF, 150, Formas.CLARO);
         }
     }
 
@@ -104,33 +110,44 @@ public class DesenhoDragao extends EntityRenderer<Dragao> {
                 Mth.sin(a) * raio * 0.7F - 4 * (1 - s) + suave((s - 0.8F) / 0.2F) * 3);
     }
 
+    private static final float SUBIDA = 0.09F;
+
+    private static Vec3 caminho(float q, float t) {
+        if (q >= 0) return espinha(q, t);
+        return new Vec3(0, 1, 0).lerp(espinha(0, t), Mth.clamp(1 + q / SUBIDA, 0, 1));
+    }
+
     private void corpo(PoseStack pose, MultiBufferSource buffers, float t, float surgido, float boca, int alfa) {
         if (alfa <= 4 || surgido <= 0) return;
         VertexConsumer vc = buffers.getBuffer(alfa >= 255 ? Formas.SOLIDO : Formas.VIDRO);
         int n = 80;
-        Vec3 cabeca = null;
+        // onde a cabeça está no caminho; no fim vale 1 e o corpo fica na pose final
+        float frente = Mth.lerp(surgido, -SUBIDA, 1);
         for (int i = 0; i < n; i++) {
             float s0 = (float) i / n, s1 = (i + 1.25F) / n;
-            if (s0 > surgido) break;
-            // enquanto surge, o corpo sai deslizando das orbes
-            Vec3 a = espinha(s0 + 1 - surgido, t), b = espinha(s1 + 1 - surgido, t);
-            a = a.subtract(0, (1 - surgido) * 26, 0);
-            b = b.subtract(0, (1 - surgido) * 26, 0);
+            float q = frente - (1 - s0);
+            if (q < -SUBIDA) continue; // este pedaço ainda está dentro das orbes
+            Vec3 a = caminho(q, t), b = caminho(frente - (1 - s1), t);
+            if (a.distanceToSqr(b) < 0.001) continue;
             double g0 = 0.3 + 2.4 * Mth.sin(Mth.PI * Math.min(0.78F, s0 * 0.75F + 0.03F));
             Formas.barra(pose, vc, a, b, g0, g0, i % 2 == 0 ? BRANCO : SOMBRA, alfa, Formas.CLARO);
             if (i % 3 == 0) {
                 Formas.barra(pose, vc, a.add(0, g0 * 0.4, 0), a.add(0, g0 * 1.15, -0.4), 0.45, 0.02, OSSO, alfa,
                         Formas.CLARO);
             }
+            // pernas e asas abrem aos poucos depois que o trecho sai
+            float aberto = suave((q + SUBIDA) / 0.25F);
             if (i == 22 || i == 55) garras(pose, vc, a, g0, t, alfa);
-            if (i == 62) asas(pose, buffers, a, t, 17, 0, alfa);
-            if (i == 50) asas(pose, buffers, a, t, 11, 1.2F, alfa);
+            if (i == 62) asas(pose, buffers, a, t, 2 + 15 * aberto, 0, alfa);
+            if (i == 50) asas(pose, buffers, a, t, 1.5F + 9.5F * aberto, 1.2F, alfa);
         }
-        cabeca = espinha(1, t).add(0, Mth.sin(t * 0.06F) * 0.4, 0);
-        if (surgido > 0.4F) {
-            cabeca = cabeca.subtract(0, (1 - surgido) * 26, 0);
-            cabeca(pose, buffers, cabeca, t, boca, alfa, surgido >= 1);
-        }
+        Vec3 cabeca = caminho(frente, t);
+        // o focinho aponta para cima enquanto sobe e depois se volta para o jogador
+        pose.pushPose();
+        pose.translate(cabeca.x, cabeca.y, cabeca.z);
+        pose.mulPose(Axis.XP.rotationDegrees(-70 * (1 - suave((surgido - 0.65F) / 0.35F))));
+        cabeca(pose, buffers, Vec3.ZERO, t, boca, alfa, surgido >= 1);
+        pose.popPose();
     }
 
     private void garras(PoseStack pose, VertexConsumer vc, Vec3 base, double grossura, float t, int alfa) {

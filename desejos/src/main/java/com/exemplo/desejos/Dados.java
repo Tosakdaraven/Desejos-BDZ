@@ -33,6 +33,23 @@ public class Dados extends SavedData {
         setDirty();
     }
 
+    public void registrar(int i, int novoX, int novoZ) {
+        if (x[i] == novoX && z[i] == novoZ && colocada[i]) return;
+        x[i] = novoX;
+        z[i] = novoZ;
+        colocada[i] = true;
+        setDirty();
+    }
+
+    public void esconder(int i, BlockPos centro, RandomSource sorte) {
+        double angulo = sorte.nextDouble() * Math.PI * 2;
+        int distancia = 1500 + sorte.nextInt(2500);
+        x[i] = centro.getX() + (int) (Math.cos(angulo) * distancia);
+        z[i] = centro.getZ() + (int) (Math.sin(angulo) * distancia);
+        colocada[i] = false;
+        setDirty();
+    }
+
     private static Dados carregar(CompoundTag tag) {
         Dados d = new Dados();
         for (int i = 0; i < 7; i++) {

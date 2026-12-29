@@ -28,13 +28,13 @@ public class DesejosMod {
             DeferredRegister.create(ForgeRegistries.SOUND_EVENTS, MODID);
 
     public static final List<RegistryObject<Item>> ORBES = new ArrayList<>();
-    public static final RegistryObject<Item> BUSSOLA;
+    public static final RegistryObject<Item> RADAR;
 
     static {
         for (int i = 1; i <= 7; i++) {
             ORBES.add(ITENS.register("orbe_" + i, () -> new Item(new Item.Properties().stacksTo(1).fireResistant())));
         }
-        BUSSOLA = ITENS.register("bussola", () -> new ItemBussola(new Item.Properties().stacksTo(1)));
+        RADAR = ITENS.register("radar", () -> new Item(new Item.Properties().stacksTo(1)));
     }
 
     public static final RegistryObject<EntityType<Orbe>> ORBE = ENTIDADES.register("orbe",
@@ -57,7 +57,7 @@ public class DesejosMod {
 
     private void aoMontarAbas(BuildCreativeModeTabContentsEvent event) {
         if (event.getTabKey() == CreativeModeTabs.TOOLS_AND_UTILITIES) {
-            event.accept(BUSSOLA);
+            event.accept(RADAR);
             ORBES.forEach(event::accept);
         }
     }

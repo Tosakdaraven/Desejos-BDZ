@@ -47,7 +47,13 @@ public final class Eventos {
                         p.getBoolean("pulo_duplo")));
             }
             if (tick % 20 == 0) colocarOrbes(servidor, jogador);
+            if (tick % 2 == 0) assentarOrbes(jogador);
             if (tick % 20 == 10) procurarRitual(jogador);
+            if (tick % 10 == 0 && (jogador.getMainHandItem().is(DesejosMod.RADAR.get())
+                    || jogador.getOffhandItem().is(DesejosMod.RADAR.get()))) {
+                Dados dados = Dados.obter(servidor);
+                Rede.enviarRadar(jogador, dados.x, dados.z);
+            }
         }
     }
 
@@ -64,35 +70,49 @@ public final class Eventos {
             if (orbe == null) continue;
             int y = mundo.getHeight(Heightmap.Types.MOTION_BLOCKING, dados.x[i], dados.z[i]);
             orbe.definirNumero(i);
-            orbe.moveTo(dados.x[i] + 0.5, y + 0.5, dados.z[i] + 0.5, 0, 0);
+            orbe.moveTo(dados.x[i] + 0.5, y, dados.z[i] + 0.5, 0, 0);
             mundo.addFreshEntity(orbe);
             dados.colocada[i] = true;
             dados.setDirty();
         }
     }
 
-    /** Sete orbes diferentes largadas a até 5 blocos umas das outras começam o ritual. */
+    /** O item largado vira uma orbe 3D parada no chão. */
+    private static void assentarOrbes(ServerPlayer jogador) {
+        ServerLevel mundo = jogador.serverLevel();
+        for (ItemEntity item : mundo.getEntitiesOfClass(ItemEntity.class, jogador.getBoundingBox().inflate(32),
+                i -> numero(i.getItem()) >= 0 && (i.onGround() || i.tickCount > 100))) {
+            Orbe orbe = DesejosMod.ORBE.get().create(mundo);
+            if (orbe == null) return;
+            orbe.definirNumero(numero(item.getItem()));
+            orbe.definirLargada();
+            orbe.moveTo(item.getX(), item.getY(), item.getZ(), 0, 0);
+            mundo.addFreshEntity(orbe);
+            item.discard();
+        }
+    }
+
+    /** Sete orbes diferentes a até 5 blocos umas das outras começam o ritual. */
     private static void procurarRitual(ServerPlayer jogador) {
         ServerLevel mundo = jogador.serverLevel();
-        List<ItemEntity> soltas = mundo.getEntitiesOfClass(ItemEntity.class, jogador.getBoundingBox().inflate(16),
-                item -> numero(item.getItem()) >= 0);
-        for (ItemEntity centro : soltas) {
-            ItemEntity[] sete = new ItemEntity[7];
+        List<Orbe> soltas = mundo.getEntitiesOfClass(Orbe.class, jogador.getBoundingBox().inflate(16),
+                orbe -> orbe.tickCount > 30);
+        for (Orbe centro : soltas) {
+            Orbe[] sete = new Orbe[7];
             int achadas = 0;
-            for (ItemEntity item : soltas) {
-                int n = numero(item.getItem());
-                if (sete[n] == null && item.distanceTo(centro) <= 5) {
-                    sete[n] = item;
+            for (Orbe orbe : soltas) {
+                if (sete[orbe.numero()] == null && orbe.distanceTo(centro) <= 5) {
+                    sete[orbe.numero()] = orbe;
                     achadas++;
                 }
             }
-            if (achadas < 7 || !centro.onGround()) continue;
+            if (achadas < 7) continue;
             Dragao dragao = DesejosMod.DRAGAO.get().create(mundo);
             if (dragao == null) return;
             dragao.moveTo(centro.getX(), centro.getY(), centro.getZ(), 0, 0);
             dragao.invocarPor(jogador);
             mundo.addFreshEntity(dragao);
-            for (ItemEntity item : new ArrayList<>(List.of(sete))) item.discard();
+            for (Orbe orbe : new ArrayList<>(List.of(sete))) orbe.discard();
             // as orbes já ganham novos esconderijos, longe daqui
             Dados.obter(jogador.server).sortear(centro.blockPosition(), mundo.random);
             return;

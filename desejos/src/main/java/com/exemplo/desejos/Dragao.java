@@ -24,7 +24,7 @@ import java.util.UUID;
 /** Conduz o ritual inteiro: orbes piscando, dragão surgindo, desejo e despedida. */
 public class Dragao extends Entity {
     public static final int RITUAL = 0, SURGINDO = 1, ESPERANDO = 2, PARTINDO = 3;
-    public static final int T_RITUAL = 100, T_SURGIR = 120, T_PARTIR = 140;
+    public static final int T_RITUAL = 100, T_SURGIR = 220, T_PARTIR = 200;
     private static final EntityDataAccessor<Integer> FASE =
             SynchedEntityData.defineId(Dragao.class, EntityDataSerializers.INT);
 
@@ -100,7 +100,8 @@ public class Dragao extends Entity {
             }
             default -> {
                 if (tempo == 1) som(SoundEvents.BEACON_ACTIVATE, 6, 1.4F);
-                if (tempo == 60) som(SoundEvents.FIREWORK_ROCKET_LAUNCH, 6, 0.6F);
+                if (tempo == 60) som(SoundEvents.FIREWORK_ROCKET_LAUNCH, 6, 0.5F);
+                if (tempo == 110) som(SoundEvents.FIREWORK_ROCKET_LAUNCH, 6, 0.6F);
                 if (tempo >= T_PARTIR) {
                     if (jogador != null && desejo >= 0) Desejos.realizar(jogador, desejo, detalhe);
                     discard();
