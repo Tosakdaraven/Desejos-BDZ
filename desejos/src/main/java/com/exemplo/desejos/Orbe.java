@@ -1,6 +1,8 @@
 package com.exemplo.desejos;
 
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
@@ -54,6 +56,17 @@ public class Orbe extends Entity {
             }
             return;
         }
+        if (tickCount % 20 == 5 && level() instanceof ServerLevel mundo
+                && !mundo.getFluidState(blockPosition()).isEmpty()) {
+            BlockPos seco = Chao.procurar(mundo, blockPosition().getX(), blockPosition().getZ(), 32);
+            if (seco != null) {
+                teleportTo(seco.getX() + 0.5, seco.getY(), seco.getZ() + 0.5);
+            } else {
+                Dados.obter(mundo.getServer()).esconder(mundo.getServer().overworld(), numero());
+                discard();
+            }
+            return;
+        }
         // orbe largada cai se tirarem o chão; as dos esconderijos ficam onde estão
         if (entityData.get(LARGADA) && !isInWater()) {
             setDeltaMovement(0, onGround() && tickCount > 2 ? -0.04 : getDeltaMovement().y - 0.04, 0);
@@ -62,7 +75,7 @@ public class Orbe extends Entity {
         if (tickCount % 20 == 0 && level().getServer() != null) {
             Dados dados = Dados.obter(level().getServer());
             if (getY() < level().getMinBuildHeight() - 5) { // caiu no vazio: ganha outro esconderijo
-                dados.esconder(numero(), level().getServer().overworld().getSharedSpawnPos(), random);
+                dados.esconder(level().getServer().overworld(), numero());
                 discard();
             } else if (level().dimension() == Level.OVERWORLD) {
                 dados.registrar(numero(), blockPosition().getX(), blockPosition().getZ());

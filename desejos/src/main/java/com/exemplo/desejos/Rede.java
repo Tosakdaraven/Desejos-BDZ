@@ -16,7 +16,7 @@ public final class Rede {
     private static final SimpleChannel CANAL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(DesejosMod.MODID, "main"), () -> "1", "1"::equals, "1"::equals);
 
-    public record Abrir(int dragao, boolean colisao) {}
+    public record Abrir(int dragao, boolean colisao, boolean encolhido) {}
     public record Escolha(int dragao, int desejo, int detalhe) {}
     public record Poderes(int jogador, boolean encolhido, boolean puloDuplo) {}
     public record Pulo() {}
@@ -25,8 +25,9 @@ public final class Rede {
         CANAL.registerMessage(0, Abrir.class, (m, b) -> {
             b.writeInt(m.dragao);
             b.writeBoolean(m.colisao);
-        }, b -> new Abrir(b.readInt(), b.readBoolean()), (m, c) -> noCliente(c,
-                () -> Cliente.abrirTela(m.dragao, m.colisao)));
+            b.writeBoolean(m.encolhido);
+        }, b -> new Abrir(b.readInt(), b.readBoolean(), b.readBoolean()), (m, c) -> noCliente(c,
+                () -> Cliente.abrirTela(m.dragao, m.colisao, m.encolhido)));
         CANAL.registerMessage(1, Poderes.class, (m, b) -> {
             b.writeInt(m.jogador);
             b.writeBoolean(m.encolhido);
@@ -72,7 +73,7 @@ public final class Rede {
     }
 
     public static void abrirDesejos(ServerPlayer jogador, int dragao, boolean colisao) {
-        CANAL.send(PacketDistributor.PLAYER.with(() -> jogador), new Abrir(dragao, colisao));
+        CANAL.send(PacketDistributor.PLAYER.with(() -> jogador), new Abrir(dragao, colisao, Desejos.poderes(jogador).getBoolean("encolhido")));
     }
 
     public static void enviarPoderes(Poderes poderes) {

@@ -13,15 +13,16 @@ public class TelaDesejos extends Screen {
             "Cidade antiga", "Pirâmide", "Fortaleza do Nether", "Cidade do End"};
     private static final int LARGURA = 220, LINHA = 24, TOPO = 52;
     private final int dragao;
-    private final boolean colisao;
+    private final boolean colisao, encolhido;
     private boolean locais, arrastando;
     private int desejo = -1, detalhe;
     private double rolagem;
 
-    public TelaDesejos(int dragao, boolean colisao) {
+    public TelaDesejos(int dragao, boolean colisao, boolean encolhido) {
         super(Component.literal("Escolha UM desejo"));
         this.dragao = dragao;
         this.colisao = colisao;
+        this.encolhido = encolhido;
     }
 
     private boolean confirmando() {
@@ -50,7 +51,10 @@ public class TelaDesejos extends Screen {
     }
 
     private String[] itens() {
-        return locais ? NOMES_LOCAIS : Desejos.NOMES;
+        if (locais) return NOMES_LOCAIS;
+        String[] nomes = Desejos.NOMES.clone();
+        if (encolhido) nomes[14] = "Voltar ao tamanho normal";
+        return nomes;
     }
 
     private int alturaLista() {
@@ -116,7 +120,7 @@ public class TelaDesejos extends Screen {
         g.fill(0, 0, width, height, 0xB0000000);
         g.drawCenteredString(font, title, width / 2, 10, 0xFFFFFF);
         if (confirmando()) {
-            String nome = desejo == 9 ? "Localizar: " + NOMES_LOCAIS[detalhe] : Desejos.NOMES[desejo];
+            String nome = desejo == 9 ? "Localizar: " + NOMES_LOCAIS[detalhe] : itens()[desejo];
             g.drawCenteredString(font, "Tem certeza? Você só pode fazer um.", width / 2, height / 2 - 30, 0xFFAAAA);
             g.drawCenteredString(font, nome, width / 2, height / 2 - 10, 0xFFE060);
         } else {

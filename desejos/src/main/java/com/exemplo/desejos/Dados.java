@@ -3,7 +3,7 @@ package com.exemplo.desejos;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.util.RandomSource;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.saveddata.SavedData;
 
 /** Onde está cada orbe e se ela já foi colocada no mundo. */
@@ -15,20 +15,14 @@ public class Dados extends SavedData {
     public static Dados obter(MinecraftServer servidor) {
         Dados dados = servidor.overworld().getDataStorage()
                 .computeIfAbsent(Dados::carregar, Dados::new, DesejosMod.MODID);
-        if (!dados.sorteado) dados.sortear(servidor.overworld().getSharedSpawnPos(), servidor.overworld().random);
+        if (!dados.sorteado) dados.sortear(servidor.overworld(), servidor.overworld().getSharedSpawnPos());
         return dados;
     }
 
     /** Sete direções diferentes, para as orbes ficarem bem longe umas das outras. */
-    public void sortear(BlockPos centro, RandomSource sorte) {
-        double base = sorte.nextDouble() * Math.PI * 2;
-        for (int i = 0; i < 7; i++) {
-            double angulo = base + i * Math.PI * 2 / 7 + (sorte.nextDouble() - 0.5) * 0.3;
-            int distancia = 1500 + sorte.nextInt(2500);
-            x[i] = centro.getX() + (int) (Math.cos(angulo) * distancia);
-            z[i] = centro.getZ() + (int) (Math.sin(angulo) * distancia);
-            colocada[i] = false;
-        }
+    public void sortear(ServerLevel mundo, BlockPos centro) {
+        double base = mundo.random.nextDouble() * Math.PI * 2;
+        for (int i = 0; i < 7; i++) escolher(mundo, i, centro, base + i * Math.PI * 2 / 7);
         sorteado = true;
         setDirty();
     }
@@ -41,13 +35,21 @@ public class Dados extends SavedData {
         setDirty();
     }
 
-    public void esconder(int i, BlockPos centro, RandomSource sorte) {
-        double angulo = sorte.nextDouble() * Math.PI * 2;
-        int distancia = 1500 + sorte.nextInt(2500);
-        x[i] = centro.getX() + (int) (Math.cos(angulo) * distancia);
-        z[i] = centro.getZ() + (int) (Math.sin(angulo) * distancia);
-        colocada[i] = false;
+    public void esconder(ServerLevel mundo, int i) {
+        escolher(mundo, i, mundo.getSharedSpawnPos(), mundo.random.nextDouble() * Math.PI * 2);
         setDirty();
+    }
+
+    /** Tenta vários pontos naquela direção até achar um que não seja mar nem rio. */
+    private void escolher(ServerLevel mundo, int i, BlockPos centro, double rumo) {
+        for (int tentativa = 0; tentativa < 40; tentativa++) {
+            double angulo = rumo + (mundo.random.nextDouble() - 0.5) * (0.3 + tentativa * 0.03);
+            int distancia = 1500 + mundo.random.nextInt(2500);
+            x[i] = centro.getX() + (int) (Math.cos(angulo) * distancia);
+            z[i] = centro.getZ() + (int) (Math.sin(angulo) * distancia);
+            if (Chao.pareceSeco(mundo, x[i], z[i])) break;
+        }
+        colocada[i] = false;
     }
 
     private static Dados carregar(CompoundTag tag) {

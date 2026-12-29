@@ -2,14 +2,15 @@ package com.exemplo.desejos;
 
 import net.minecraft.commands.Commands;
 import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraftforge.event.RegisterCommandsEvent;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.EntityEvent;
@@ -68,9 +69,15 @@ public final class Eventos {
             if (!mundo.hasChunkAt(coluna)) continue;
             Orbe orbe = DesejosMod.ORBE.get().create(mundo);
             if (orbe == null) continue;
-            int y = mundo.getHeight(Heightmap.Types.MOTION_BLOCKING, dados.x[i], dados.z[i]);
+            BlockPos chao = Chao.procurar(mundo, dados.x[i], dados.z[i], 48);
+            if (chao == null) { // só água por aqui: muda o esconderijo
+                dados.esconder(mundo, i);
+                continue;
+            }
             orbe.definirNumero(i);
-            orbe.moveTo(dados.x[i] + 0.5, y, dados.z[i] + 0.5, 0, 0);
+            orbe.moveTo(chao.getX() + 0.5, chao.getY(), chao.getZ() + 0.5, 0, 0);
+            dados.x[i] = chao.getX();
+            dados.z[i] = chao.getZ();
             mundo.addFreshEntity(orbe);
             dados.colocada[i] = true;
             dados.setDirty();
@@ -81,12 +88,26 @@ public final class Eventos {
     private static void assentarOrbes(ServerPlayer jogador) {
         ServerLevel mundo = jogador.serverLevel();
         for (ItemEntity item : mundo.getEntitiesOfClass(ItemEntity.class, jogador.getBoundingBox().inflate(32),
-                i -> numero(i.getItem()) >= 0 && (i.onGround() || i.tickCount > 100))) {
+                i -> numero(i.getItem()) >= 0
+                        && (i.onGround() || i.tickCount > 100 || (i.tickCount > 20 && i.isInWater())))) {
+            double x = item.getX(), y = item.getY(), z = item.getZ();
+            if (!mundo.getFluidState(item.blockPosition()).isEmpty()) {
+                BlockPos seco = Chao.procurar(mundo, item.getBlockX(), item.getBlockZ(), 32);
+                if (seco == null) { // sem terra por perto: a orbe volta para o jogador
+                    ItemStack pilha = item.getItem().copy();
+                    item.discard();
+                    ItemHandlerHelper.giveItemToPlayer(jogador, pilha);
+                    continue;
+                }
+                x = seco.getX() + 0.5;
+                y = seco.getY();
+                z = seco.getZ() + 0.5;
+            }
             Orbe orbe = DesejosMod.ORBE.get().create(mundo);
             if (orbe == null) return;
             orbe.definirNumero(numero(item.getItem()));
             orbe.definirLargada();
-            orbe.moveTo(item.getX(), item.getY(), item.getZ(), 0, 0);
+            orbe.moveTo(x, y, z, 0, 0);
             mundo.addFreshEntity(orbe);
             item.discard();
         }
@@ -114,7 +135,7 @@ public final class Eventos {
             mundo.addFreshEntity(dragao);
             for (Orbe orbe : new ArrayList<>(List.of(sete))) orbe.discard();
             // as orbes já ganham novos esconderijos, longe daqui
-            Dados.obter(jogador.server).sortear(centro.blockPosition(), mundo.random);
+            Dados.obter(jogador.server).sortear(jogador.server.overworld(), centro.blockPosition());
             return;
         }
     }
@@ -137,14 +158,43 @@ public final class Eventos {
                 })));
     }
 
+    /**
+     * O jogo decide a postura pelo tamanho normal e faria o jogador pequeno rastejar.
+     * Por isso a postura é fixada enquanto ele estiver encolhido.
+     */
+    @SubscribeEvent
+    public static void aoAtualizarJogador(TickEvent.PlayerTickEvent event) {
+        if (event.phase != TickEvent.Phase.START) return;
+        Player jogador = event.player;
+        boolean encolhido = encolhido(jogador);
+        boolean fixar = encolhido && !jogador.isPassenger() && !jogador.isSleeping() && !jogador.isFallFlying()
+                && !jogador.isSwimming() && !(jogador.isInWater() && jogador.isSprinting());
+        CompoundTag marca = jogador.getPersistentData();
+        if (fixar) {
+            jogador.setForcedPose(jogador.isShiftKeyDown() ? Pose.CROUCHING : Pose.STANDING);
+            marca.putBoolean("desejos_postura", true);
+        } else if (marca.getBoolean("desejos_postura")) {
+            jogador.setForcedPose(null);
+            marca.remove("desejos_postura");
+        }
+        // corrige o tamanho depois de renascer, trocar de dimensão ou voltar ao normal
+        float altura = jogador.getBbHeight();
+        if (encolhido && altura > 1.0F || !encolhido && altura < 1.0F && jogador.getPose() == Pose.STANDING) {
+            jogador.refreshDimensions();
+        }
+    }
+
+    private static boolean encolhido(Player jogador) {
+        return jogador.level().isClientSide
+                ? com.exemplo.desejos.client.Cliente.encolhido(jogador.getId())
+                : Desejos.poderes(jogador).getBoolean("encolhido");
+    }
+
     /** Encolher muda a caixa de colisão e a altura dos olhos. */
     @SubscribeEvent
     public static void aoMedir(EntityEvent.Size event) {
         if (!(event.getEntity() instanceof Player jogador) || !jogador.isAddedToWorld()) return;
-        boolean encolhido = jogador.level().isClientSide
-                ? com.exemplo.desejos.client.Cliente.encolhido(jogador.getId())
-                : Desejos.poderes(jogador).getBoolean("encolhido");
-        if (encolhido) {
+        if (encolhido(jogador)) {
             event.setNewSize(event.getNewSize().scale(0.5F));
             event.setNewEyeHeight(event.getNewEyeHeight() * 0.5F);
         }

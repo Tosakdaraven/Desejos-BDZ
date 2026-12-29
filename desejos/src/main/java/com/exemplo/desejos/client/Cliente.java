@@ -4,11 +4,14 @@ import com.exemplo.desejos.DesejosMod;
 import com.exemplo.desejos.Rede;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.EntityRenderersEvent;
 import net.minecraftforge.client.event.InputEvent;
+import net.minecraftforge.client.event.RenderHandEvent;
 import net.minecraftforge.client.event.RenderPlayerEvent;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -26,9 +29,9 @@ public final class Cliente {
         return ENCOLHIDOS.contains(id);
     }
 
-    public static void abrirTela(int dragao, boolean colisao) {
+    public static void abrirTela(int dragao, boolean colisao, boolean pequeno) {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.screen == null) mc.setScreen(new TelaDesejos(dragao, colisao));
+        if (mc.screen == null) mc.setScreen(new TelaDesejos(dragao, colisao, pequeno));
     }
 
     public static void receberPoderes(int id, boolean encolhido, boolean duplo) {
@@ -74,6 +77,20 @@ public final class Cliente {
     @SubscribeEvent
     public static void depois(RenderPlayerEvent.Post event) {
         if (encolhido(event.getEntity().getId())) event.getPoseStack().popPose();
+    }
+
+    /** Em primeira pessoa, a mão e o item também diminuem. */
+    @SubscribeEvent
+    public static void mao(RenderHandEvent event) {
+        LocalPlayer jogador = Minecraft.getInstance().player;
+        if (jogador == null || !encolhido(jogador.getId())) return;
+        float lado = event.getHand() == InteractionHand.MAIN_HAND ? 1 : -1;
+        if (jogador.getMainArm() == HumanoidArm.LEFT) lado = -lado;
+        // encolhe em torno do ponto onde a mão fica na tela
+        var pose = event.getPoseStack();
+        pose.translate(lado * 0.56F, -0.52F, -0.72F);
+        pose.scale(0.55F, 0.55F, 0.55F);
+        pose.translate(-lado * 0.56F, 0.52F, 0.72F);
     }
 
     @Mod.EventBusSubscriber(modid = DesejosMod.MODID, value = Dist.CLIENT, bus = Mod.EventBusSubscriber.Bus.MOD)

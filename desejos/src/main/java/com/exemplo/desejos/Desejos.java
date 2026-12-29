@@ -66,8 +66,15 @@ public final class Desejos {
             case 12 -> poderes(jogador).putBoolean("pulo", true);
             case 13 -> poderes(jogador).putBoolean("pulo_duplo", true);
             case 14 -> {
-                poderes(jogador).putBoolean("encolhido", true);
+                boolean encolher = !poderes(jogador).getBoolean("encolhido");
+                poderes(jogador).putBoolean("encolhido", encolher);
                 jogador.refreshDimensions();
+                Rede.enviarPoderes(new Rede.Poderes(jogador.getId(), encolher,
+                        poderes(jogador).getBoolean("pulo_duplo")));
+                if (!encolher) {
+                    jogador.sendSystemMessage(Component.literal("Desejo concedido: Voltar ao tamanho normal"));
+                    return;
+                }
             }
             default -> pararColisao(jogador.server);
         }

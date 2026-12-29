@@ -39,7 +39,7 @@ public class DesejosMod {
 
     public static final RegistryObject<EntityType<Orbe>> ORBE = ENTIDADES.register("orbe",
             () -> EntityType.Builder.<Orbe>of(Orbe::new, MobCategory.MISC)
-                    .sized(0.9F, 0.9F).clientTrackingRange(10).fireImmune().build("orbe"));
+                    .sized(0.55F, 0.55F).clientTrackingRange(10).fireImmune().build("orbe"));
     public static final RegistryObject<EntityType<Dragao>> DRAGAO = ENTIDADES.register("dragao",
             () -> EntityType.Builder.<Dragao>of(Dragao::new, MobCategory.MISC)
                     .sized(2, 2).clientTrackingRange(16).fireImmune().noSave().build("dragao"));
