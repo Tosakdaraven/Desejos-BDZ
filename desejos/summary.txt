@@ -1,2 +1,0 @@
-Summary for /home/hatch/workspace/user/files/desejos-1.20.1-1.0.0.jar
-Decompiled with CFR 0.152
