@@ -62,89 +62,89 @@ public final class Cliente {
     }
 
     public static void abrirTela(int dragao, boolean colisao, boolean pequeno) {
-        Minecraft mc = Minecraft.m_91087_();
-        if (mc.f_91080_ == null) {
-            mc.m_91152_((Screen)new TelaDesejos(dragao, colisao, pequeno));
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.screen == null) {
+            mc.setScreen((Screen)new TelaDesejos(dragao, colisao, pequeno));
         }
     }
 
     public static void receberPoderes(int id, boolean encolhido, boolean duplo) {
         Entity entity;
         boolean mudou;
-        Minecraft mc = Minecraft.m_91087_();
-        if (mc.f_91073_ == null) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level == null) {
             return;
         }
-        if (mc.f_91074_ != null && mc.f_91074_.m_19879_() == id) {
+        if (mc.player != null && mc.player.getId() == id) {
             puloDuplo = duplo;
         }
         boolean bl = mudou = encolhido ? ENCOLHIDOS.add(id) : ENCOLHIDOS.remove(id);
-        if (mudou && (entity = mc.f_91073_.m_6815_(id)) instanceof Player) {
+        if (mudou && (entity = mc.level.getEntity(id)) instanceof Player) {
             Player jogador = (Player)entity;
-            jogador.m_6210_();
+            jogador.refreshDimensions();
         }
     }
 
     @SubscribeEvent
     public static void aoApertar(InputEvent.Key event) {
-        Minecraft mc = Minecraft.m_91087_();
-        LocalPlayer jogador = mc.f_91074_;
-        if (!puloDuplo || usado || jogador == null || mc.f_91080_ != null || event.getAction() != 1) {
+        Minecraft mc = Minecraft.getInstance();
+        LocalPlayer jogador = mc.player;
+        if (!puloDuplo || usado || jogador == null || mc.screen != null || event.getAction() != 1) {
             return;
         }
-        if (!mc.f_91066_.f_92089_.m_90832_(event.getKey(), event.getScanCode())) {
+        if (!mc.options.keyJump.matches(event.getKey(), event.getScanCode())) {
             return;
         }
-        if (jogador.m_20096_() || jogador.m_20069_() || jogador.m_150110_().f_35935_ || jogador.m_20159_()) {
+        if (jogador.onGround() || jogador.isInWater() || jogador.getAbilities().flying || jogador.isPassenger()) {
             return;
         }
-        Vec3 v = jogador.m_20184_();
-        jogador.m_20334_(v.f_82479_, 0.62, v.f_82481_);
+        Vec3 v = jogador.getDeltaMovement();
+        jogador.setDeltaMovement(v.x, 0.62, v.z);
         usado = true;
         Rede.pulei();
     }
 
     @SubscribeEvent
     public static void aoPassarTick(TickEvent.ClientTickEvent event) {
-        LocalPlayer jogador = Minecraft.m_91087_().f_91074_;
+        LocalPlayer jogador = Minecraft.getInstance().player;
         if (jogador == null) {
             ENCOLHIDOS.clear();
             puloDuplo = false;
-        } else if (jogador.m_20096_()) {
+        } else if (jogador.onGround()) {
             usado = false;
         }
     }
 
     @SubscribeEvent
     public static void antes(RenderPlayerEvent.Pre event) {
-        if (Cliente.encolhido(event.getEntity().m_19879_())) {
-            event.getPoseStack().m_85836_();
-            event.getPoseStack().m_85841_(0.5f, 0.5f, 0.5f);
+        if (Cliente.encolhido(event.getEntity().getId())) {
+            event.getPoseStack().pushPose();
+            event.getPoseStack().scale(0.5f, 0.5f, 0.5f);
         }
     }
 
     @SubscribeEvent
     public static void depois(RenderPlayerEvent.Post event) {
-        if (Cliente.encolhido(event.getEntity().m_19879_())) {
-            event.getPoseStack().m_85849_();
+        if (Cliente.encolhido(event.getEntity().getId())) {
+            event.getPoseStack().popPose();
         }
     }
 
     @SubscribeEvent
     public static void mao(RenderHandEvent event) {
         float lado;
-        LocalPlayer jogador = Minecraft.m_91087_().f_91074_;
-        if (jogador == null || !Cliente.encolhido(jogador.m_19879_())) {
+        LocalPlayer jogador = Minecraft.getInstance().player;
+        if (jogador == null || !Cliente.encolhido(jogador.getId())) {
             return;
         }
         float f = lado = event.getHand() == InteractionHand.MAIN_HAND ? 1.0f : -1.0f;
-        if (jogador.m_5737_() == HumanoidArm.LEFT) {
+        if (jogador.getMainArm() == HumanoidArm.LEFT) {
             lado = -lado;
         }
         PoseStack pose = event.getPoseStack();
-        pose.m_252880_(lado * 0.56f, -0.52f, -0.72f);
-        pose.m_85841_(0.55f, 0.55f, 0.55f);
-        pose.m_252880_(-lado * 0.56f, 0.52f, 0.72f);
+        pose.translate(lado * 0.56f, -0.52f, -0.72f);
+        pose.scale(0.55f, 0.55f, 0.55f);
+        pose.translate(-lado * 0.56f, 0.52f, 0.72f);
     }
 
     @Mod.EventBusSubscriber(modid="desejos", value={Dist.CLIENT}, bus=Mod.EventBusSubscriber.Bus.MOD)

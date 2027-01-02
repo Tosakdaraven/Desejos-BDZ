@@ -52,10 +52,10 @@ public final class Desejos {
 
     public static CompoundTag poderes(Player jogador) {
         CompoundTag base = jogador.getPersistentData();
-        CompoundTag persistente = base.m_128469_("PlayerPersisted");
-        base.m_128365_("PlayerPersisted", (Tag)persistente);
-        CompoundTag nosso = persistente.m_128469_("desejos");
-        persistente.m_128365_("desejos", (Tag)nosso);
+        CompoundTag persistente = base.getCompound("PlayerPersisted");
+        base.put("PlayerPersisted", (Tag)persistente);
+        CompoundTag nosso = persistente.getCompound("desejos");
+        persistente.put("desejos", (Tag)nosso);
         return nosso;
     }
 
@@ -65,83 +65,83 @@ public final class Desejos {
         }
         switch (desejo) {
             case 0: {
-                Desejos.dar(jogador, Items.f_42415_, 500);
+                Desejos.dar(jogador, Items.DIAMOND, 500);
                 break;
             }
             case 1: {
-                Desejos.poderes((Player)jogador).m_128379_("voar", true);
+                Desejos.poderes((Player)jogador).putBoolean("voar", true);
                 break;
             }
             case 2: {
-                Desejos.dar(jogador, Items.f_42437_, 25);
+                Desejos.dar(jogador, Items.ENCHANTED_GOLDEN_APPLE, 25);
                 break;
             }
             case 3: {
-                Desejos.dar(jogador, Items.f_42436_, 32);
+                Desejos.dar(jogador, Items.GOLDEN_APPLE, 32);
                 break;
             }
             case 4: {
-                Desejos.dar(jogador, Items.f_42418_, 15);
+                Desejos.dar(jogador, Items.NETHERITE_INGOT, 15);
                 break;
             }
             case 5: {
-                Desejos.dar(jogador, Items.f_42416_, 900);
+                Desejos.dar(jogador, Items.IRON_INGOT, 900);
                 break;
             }
             case 6: {
-                Desejos.dar(jogador, Items.f_42454_, 500);
+                Desejos.dar(jogador, Items.LEATHER, 500);
                 break;
             }
             case 7: {
-                Desejos.poderes((Player)jogador).m_128379_("sem_fome", true);
+                Desejos.poderes((Player)jogador).putBoolean("sem_fome", true);
                 break;
             }
             case 8: {
-                Desejos.poderes((Player)jogador).m_128379_("vida", true);
+                Desejos.poderes((Player)jogador).putBoolean("vida", true);
                 Desejos.manter(jogador);
-                jogador.m_21153_(jogador.m_21233_());
+                jogador.setHealth(jogador.getMaxHealth());
                 break;
             }
             case 9: {
                 String local = LOCAIS[Math.floorMod(detalhe, LOCAIS.length)];
-                jogador.f_8924_.m_129892_().m_230957_(jogador.m_20203_().m_81325_(2), "locate structure " + local);
+                jogador.server.getCommands().performPrefixedCommand(jogador.createCommandSourceStack().withPermission(2), "locate structure " + local);
                 break;
             }
             case 10: {
-                Desejos.poderes((Player)jogador).m_128379_("forca", true);
+                Desejos.poderes((Player)jogador).putBoolean("forca", true);
                 break;
             }
             case 11: {
-                Desejos.poderes((Player)jogador).m_128379_("velocidade", true);
+                Desejos.poderes((Player)jogador).putBoolean("velocidade", true);
                 break;
             }
             case 12: {
-                Desejos.poderes((Player)jogador).m_128379_("pulo", true);
+                Desejos.poderes((Player)jogador).putBoolean("pulo", true);
                 break;
             }
             case 13: {
-                Desejos.poderes((Player)jogador).m_128379_("pulo_duplo", true);
+                Desejos.poderes((Player)jogador).putBoolean("pulo_duplo", true);
                 break;
             }
             case 14: {
-                boolean encolher = !Desejos.poderes((Player)jogador).m_128471_("encolhido");
-                Desejos.poderes((Player)jogador).m_128379_("encolhido", encolher);
-                jogador.m_6210_();
-                Rede.enviarPoderes(new Rede.Poderes(jogador.m_19879_(), encolher, Desejos.poderes((Player)jogador).m_128471_("pulo_duplo")));
+                boolean encolher = !Desejos.poderes((Player)jogador).getBoolean("encolhido");
+                Desejos.poderes((Player)jogador).putBoolean("encolhido", encolher);
+                jogador.refreshDimensions();
+                Rede.enviarPoderes(new Rede.Poderes(jogador.getId(), encolher, Desejos.poderes((Player)jogador).getBoolean("pulo_duplo")));
                 if (encolher) break;
-                jogador.m_213846_((Component)Component.m_237113_((String)"Desejo concedido: Voltar ao tamanho normal"));
+                jogador.lambda$performCommand$0((Component)Component.literal((String)"Desejo concedido: Voltar ao tamanho normal"));
                 return;
             }
             default: {
-                Desejos.pararColisao(jogador.f_8924_);
+                Desejos.pararColisao(jogador.server);
             }
         }
-        jogador.m_213846_((Component)Component.m_237113_((String)("Desejo concedido: " + NOMES[desejo])));
+        jogador.lambda$performCommand$0((Component)Component.literal((String)("Desejo concedido: " + NOMES[desejo])));
     }
 
     private static void dar(ServerPlayer jogador, Item item, int quantidade) {
         while (quantidade > 0) {
-            int parte = Math.min(quantidade, new ItemStack((ItemLike)item).m_41741_());
+            int parte = Math.min(quantidade, new ItemStack((ItemLike)item).getMaxStackSize());
             ItemHandlerHelper.giveItemToPlayer((Player)jogador, (ItemStack)new ItemStack((ItemLike)item, parte));
             quantidade -= parte;
         }
@@ -152,41 +152,41 @@ public final class Desejos {
             Class<?> classe = Class.forName("com.exemplo.colisao.DadosColisao");
             Object dados = classe.getMethod("obter", MinecraftServer.class).invoke(null, servidor);
             classe.getField("concluido").setBoolean(dados, true);
-            ((SavedData)dados).m_77762_();
+            ((SavedData)dados).setDirty();
         }
         catch (ReflectiveOperationException erro) {
-            servidor.m_213846_((Component)Component.m_237113_((String)("N\u00e3o consegui falar com o mod Colisao: " + String.valueOf(erro))));
+            servidor.lambda$performCommand$0((Component)Component.literal((String)("N\u00e3o consegui falar com o mod Colisao: " + String.valueOf(erro))));
         }
     }
 
     static void manter(ServerPlayer jogador) {
         CompoundTag p = Desejos.poderes((Player)jogador);
-        if (p.m_128471_("voar") && !jogador.m_150110_().f_35936_) {
-            jogador.m_150110_().f_35936_ = true;
-            jogador.m_6885_();
+        if (p.getBoolean("voar") && !jogador.getAbilities().mayfly) {
+            jogador.getAbilities().mayfly = true;
+            jogador.onUpdateAbilities();
         }
-        if (p.m_128471_("sem_fome")) {
-            jogador.m_36324_().m_38705_(20);
+        if (p.getBoolean("sem_fome")) {
+            jogador.getFoodData().setFoodLevel(20);
         }
-        if (p.m_128471_("forca")) {
-            Desejos.efeito(jogador, MobEffects.f_19600_, 9);
+        if (p.getBoolean("forca")) {
+            Desejos.efeito(jogador, MobEffects.DAMAGE_BOOST, 9);
         }
-        if (p.m_128471_("velocidade")) {
-            Desejos.efeito(jogador, MobEffects.f_19596_, 2);
+        if (p.getBoolean("velocidade")) {
+            Desejos.efeito(jogador, MobEffects.MOVEMENT_SPEED, 2);
         }
-        if (p.m_128471_("pulo")) {
-            Desejos.efeito(jogador, MobEffects.f_19603_, 1);
+        if (p.getBoolean("pulo")) {
+            Desejos.efeito(jogador, MobEffects.JUMP, 1);
         }
-        AttributeInstance vida = jogador.m_21051_(Attributes.f_22276_);
-        if (p.m_128471_("vida") && vida != null && vida.m_22111_(VIDA) == null) {
-            vida.m_22118_(new AttributeModifier(VIDA, "desejo", 60.0, AttributeModifier.Operation.ADDITION));
+        AttributeInstance vida = jogador.getAttribute(Attributes.MAX_HEALTH);
+        if (p.getBoolean("vida") && vida != null && vida.getModifier(VIDA) == null) {
+            vida.getModifiersOrEmpty(new AttributeModifier(VIDA, "desejo", 60.0, AttributeModifier.Operation.ADDITION));
         }
     }
 
     private static void efeito(ServerPlayer jogador, MobEffect efeito, int nivel) {
-        MobEffectInstance atual = jogador.m_21124_(efeito);
-        if (atual == null || atual.m_19557_() < 220) {
-            jogador.m_7292_(new MobEffectInstance(efeito, 600, nivel, false, false));
+        MobEffectInstance atual = jogador.getEffect(efeito);
+        if (atual == null || atual.getDuration() < 220) {
+            jogador.addEffect(new MobEffectInstance(efeito, 600, nivel, false, false));
         }
     }
 }

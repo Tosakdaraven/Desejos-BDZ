@@ -61,7 +61,7 @@ extends Entity {
     public static final int T_RITUAL = 100;
     public static final int T_SURGIR = 220;
     public static final int T_PARTIR = 200;
-    private static final EntityDataAccessor<Integer> FASE = SynchedEntityData.m_135353_(Dragao.class, (EntityDataSerializer)EntityDataSerializers.f_135028_);
+    private static final EntityDataAccessor<Integer> FASE = SynchedEntityData.defineId(Dragao.class, (EntityDataSerializer)EntityDataSerializers.INT);
     public int tempo;
     private UUID invocador;
     private int desejo = -1;
@@ -69,48 +69,48 @@ extends Entity {
 
     public Dragao(EntityType<? extends Dragao> tipo, Level mundo) {
         super(tipo, mundo);
-        this.f_19811_ = true;
+        this.noCulling = true;
     }
 
     public void invocarPor(ServerPlayer jogador) {
-        this.invocador = jogador.m_20148_();
-        this.m_146922_(jogador.m_146908_() + 180.0f);
+        this.invocador = jogador.getUUID();
+        this.setYRot(jogador.getYRot() + 180.0f);
     }
 
     public int fase() {
-        return (Integer)this.f_19804_.m_135370_(FASE);
+        return (Integer)this.entityData.get(FASE);
     }
 
     private void mudarFase(int fase) {
-        this.f_19804_.m_135381_(FASE, (Object)fase);
+        this.entityData.packDirty(FASE, (Object)fase);
         this.tempo = 0;
     }
 
-    public void m_7350_(EntityDataAccessor<?> chave) {
-        super.m_7350_(chave);
-        if (this.m_9236_().f_46443_ && FASE.equals(chave)) {
+    public void updateRenderSubState(EntityDataAccessor<?> chave) {
+        super.updateRenderSubState(chave);
+        if (this.level().isClientSide && FASE.equals(chave)) {
             this.tempo = 0;
         }
     }
 
-    public void m_8119_() {
-        super.m_8119_();
+    public void tick() {
+        super.tick();
         ++this.tempo;
-        if (this.m_9236_().f_46443_) {
+        if (this.level().isClientSide) {
             if (this.fase() == 0) {
-                this.m_9236_().m_7106_((ParticleOptions)ParticleTypes.f_123765_, this.m_20185_() + (this.f_19796_.m_188500_() - 0.5) * 4.0, this.m_20186_() + 0.5, this.m_20189_() + (this.f_19796_.m_188500_() - 0.5) * 4.0, 0.0, 0.1, 0.0);
+                this.level().addParticle((ParticleOptions)ParticleTypes.SQUID_INK, this.getX() + (this.random.nextDouble() - 0.5) * 4.0, this.getY() + 0.5, this.getZ() + (this.random.nextDouble() - 0.5) * 4.0, 0.0, 0.1, 0.0);
             }
             return;
         }
-        ServerPlayer jogador = this.invocador == null ? null : this.m_9236_().m_7654_().m_6846_().m_11259_(this.invocador);
+        ServerPlayer jogador = this.invocador == null ? null : this.level().getServer().getPlayerList().getPlayer(this.invocador);
         switch (this.fase()) {
             case 0: {
                 int intervalo = Math.max(3, 20 - this.tempo / 5);
                 if (this.tempo % intervalo == 0) {
-                    this.som(SoundEvents.f_11737_, 2.0f, 0.5f + (float)this.tempo / 80.0f);
+                    this.som(SoundEvents.BEACON_AMBIENT, 2.0f, 0.5f + (float)this.tempo / 80.0f);
                 }
                 if (this.tempo < 100) break;
-                this.som(SoundEvents.f_12090_, 6.0f, 0.6f);
+                this.som(SoundEvents.LIGHTNING_BOLT_THUNDER, 6.0f, 0.6f);
                 this.mudarFase(1);
                 break;
             }
@@ -118,41 +118,41 @@ extends Entity {
                 if (this.tempo < 220) break;
                 this.som((SoundEvent)DesejosMod.VOZ.get(), 8.0f, 1.0f);
                 if (jogador != null) {
-                    jogador.f_8906_.m_9829_((Packet)new ClientboundSetTitleTextPacket((Component)Component.m_237113_((String)"You Have One Wish")));
+                    jogador.connection.send((Packet)new ClientboundSetTitleTextPacket((Component)Component.literal((String)"You Have One Wish")));
                 }
                 this.mudarFase(2);
                 break;
             }
             case 2: {
                 if (this.tempo >= 80 && this.tempo % 80 == 0 && jogador != null) {
-                    Rede.abrirDesejos(jogador, this.m_19879_(), ModList.get().isLoaded("colisao"));
+                    Rede.abrirDesejos(jogador, this.getId(), ModList.get().isLoaded("colisao"));
                 }
                 if (this.tempo <= 3600) break;
                 this.mudarFase(3);
-                this.som(SoundEvents.f_11738_, 4.0f, 0.6f);
+                this.som(SoundEvents.BEACON_DEACTIVATE, 4.0f, 0.6f);
                 break;
             }
             default: {
                 if (this.tempo == 1) {
-                    this.som(SoundEvents.f_11736_, 6.0f, 1.4f);
+                    this.som(SoundEvents.BEACON_ACTIVATE, 6.0f, 1.4f);
                 }
                 if (this.tempo == 60) {
-                    this.som(SoundEvents.f_11932_, 6.0f, 0.5f);
+                    this.som(SoundEvents.FIREWORK_ROCKET_LAUNCH, 6.0f, 0.5f);
                 }
                 if (this.tempo == 110) {
-                    this.som(SoundEvents.f_11932_, 6.0f, 0.6f);
+                    this.som(SoundEvents.FIREWORK_ROCKET_LAUNCH, 6.0f, 0.6f);
                 }
                 if (this.tempo < 200) break;
                 if (jogador != null && this.desejo >= 0) {
                     Desejos.realizar(jogador, this.desejo, this.detalhe);
                 }
-                this.m_146870_();
+                this.discard();
             }
         }
     }
 
     public void escolher(ServerPlayer jogador, int novoDesejo, int novoDetalhe) {
-        if (this.fase() != 2 || !jogador.m_20148_().equals(this.invocador)) {
+        if (this.fase() != 2 || !jogador.getUUID().equals(this.invocador)) {
             return;
         }
         this.desejo = novoDesejo;
@@ -161,28 +161,28 @@ extends Entity {
     }
 
     private void som(SoundEvent som, float volume, float tom) {
-        this.m_9236_().m_5594_(null, this.m_20183_(), som, SoundSource.HOSTILE, volume, tom);
+        this.level().playSound(null, this.blockPosition(), som, SoundSource.HOSTILE, volume, tom);
     }
 
-    public AABB m_6921_() {
-        return this.m_20191_().m_82400_(80.0);
+    public AABB getBoundingBoxForCulling() {
+        return this.getBoundingBox().inflate(80.0);
     }
 
-    public boolean m_6783_(double distancia) {
+    public boolean shouldRenderAtSqrDistance(double distancia) {
         return true;
     }
 
-    protected void m_8097_() {
-        this.f_19804_.m_135372_(FASE, (Object)0);
+    protected void defineSynchedData() {
+        this.entityData.define(FASE, (Object)0);
     }
 
-    protected void m_7378_(CompoundTag tag) {
+    protected void readAdditionalSaveData(CompoundTag tag) {
     }
 
-    protected void m_7380_(CompoundTag tag) {
+    protected void addAdditionalSaveData(CompoundTag tag) {
     }
 
-    public Packet<ClientGamePacketListener> m_5654_() {
+    public Packet<ClientGamePacketListener> getAddEntityPacket() {
         return NetworkHooks.getEntitySpawningPacket((Entity)this);
     }
 }

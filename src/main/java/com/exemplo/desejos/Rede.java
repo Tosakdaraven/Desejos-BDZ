@@ -52,7 +52,7 @@ public final class Rede {
             ServerPlayer jogador = ((NetworkEvent.Context)c.get()).getSender();
             ((NetworkEvent.Context)c.get()).enqueueWork(() -> {
                 Entity patt2121$temp;
-                if (jogador != null && (patt2121$temp = jogador.m_9236_().m_6815_(m.dragao)) instanceof Dragao) {
+                if (jogador != null && (patt2121$temp = jogador.level().getEntity(m.dragao)) instanceof Dragao) {
                     Dragao dragao = (Dragao)patt2121$temp;
                     dragao.escolher(jogador, m.desejo, m.detalhe);
                 }
@@ -60,14 +60,14 @@ public final class Rede {
             ((NetworkEvent.Context)c.get()).setPacketHandled(true);
         });
         CANAL.registerMessage(4, Radar.class, (m, b) -> {
-            b.m_130089_(m.x);
-            b.m_130089_(m.z);
-        }, b -> new Radar(b.m_130100_(), b.m_130100_()), (m, c) -> Rede.noCliente(c, () -> com.exemplo.desejos.client.Radar.receber(m.x, m.z)));
+            b.writeVarIntArray(m.x);
+            b.writeVarIntArray(m.z);
+        }, b -> new Radar(b.readVarIntArray(), b.readVarIntArray()), (m, c) -> Rede.noCliente(c, () -> com.exemplo.desejos.client.Radar.receber(m.x, m.z)));
         CANAL.registerMessage(3, Pulo.class, (m, b) -> {}, b -> new Pulo(), (m, c) -> {
             ServerPlayer jogador = ((NetworkEvent.Context)c.get()).getSender();
             ((NetworkEvent.Context)c.get()).enqueueWork(() -> {
-                if (jogador != null && Desejos.poderes((Player)jogador).m_128471_("pulo_duplo")) {
-                    jogador.m_183634_();
+                if (jogador != null && Desejos.poderes((Player)jogador).getBoolean("pulo_duplo")) {
+                    jogador.resetFallDistance();
                 }
             });
             ((NetworkEvent.Context)c.get()).setPacketHandled(true);
@@ -84,7 +84,7 @@ public final class Rede {
     }
 
     public static void abrirDesejos(ServerPlayer jogador, int dragao, boolean colisao) {
-        CANAL.send(PacketDistributor.PLAYER.with(() -> jogador), (Object)new Abrir(dragao, colisao, Desejos.poderes((Player)jogador).m_128471_("encolhido")));
+        CANAL.send(PacketDistributor.PLAYER.with(() -> jogador), (Object)new Abrir(dragao, colisao, Desejos.poderes((Player)jogador).getBoolean("encolhido")));
     }
 
     public static void enviarPoderes(Poderes poderes) {

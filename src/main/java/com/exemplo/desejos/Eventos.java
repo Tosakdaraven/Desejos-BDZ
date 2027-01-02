@@ -76,14 +76,14 @@ public final class Eventos {
     public static void aoEntrar(EntityJoinLevelEvent event) {
         ItemEntity item;
         Entity entity = event.getEntity();
-        if (entity instanceof ItemEntity && Eventos.numero((item = (ItemEntity)entity).m_32055_()) >= 0) {
-            item.m_149678_();
+        if (entity instanceof ItemEntity && Eventos.numero((item = (ItemEntity)entity).getItem()) >= 0) {
+            item.setUnlimitedLifetime();
         }
     }
 
     private static int numero(ItemStack pilha) {
         for (int i = 0; i < 7; ++i) {
-            if (!pilha.m_150930_((Item)DesejosMod.ORBES.get(i).get())) continue;
+            if (!pilha.is((Item)DesejosMod.ORBES.get(i).get())) continue;
             return i;
         }
         return -1;
@@ -95,12 +95,12 @@ public final class Eventos {
             return;
         }
         MinecraftServer servidor = event.getServer();
-        int tick = servidor.m_129921_();
-        for (ServerPlayer jogador : servidor.m_6846_().m_11314_()) {
+        int tick = servidor.getTickCount();
+        for (ServerPlayer jogador : servidor.getPlayerList().getPlayers()) {
             Desejos.manter(jogador);
             if (tick % 40 == 0) {
                 CompoundTag p = Desejos.poderes((Player)jogador);
-                Rede.enviarPoderes(new Rede.Poderes(jogador.m_19879_(), p.m_128471_("encolhido"), p.m_128471_("pulo_duplo")));
+                Rede.enviarPoderes(new Rede.Poderes(jogador.getId(), p.getBoolean("encolhido"), p.getBoolean("pulo_duplo")));
             }
             if (tick % 20 == 0) {
                 Eventos.colocarOrbes(servidor, jogador);
@@ -111,105 +111,105 @@ public final class Eventos {
             if (tick % 20 == 10) {
                 Eventos.procurarRitual(jogador);
             }
-            if (tick % 10 != 0 || !jogador.m_21205_().m_150930_((Item)DesejosMod.RADAR.get()) && !jogador.m_21206_().m_150930_((Item)DesejosMod.RADAR.get())) continue;
+            if (tick % 10 != 0 || !jogador.getMainHandItem().is((Item)DesejosMod.RADAR.get()) && !jogador.getOffhandItem().is((Item)DesejosMod.RADAR.get())) continue;
             Dados dados = Dados.obter(servidor);
             Rede.enviarRadar(jogador, dados.x, dados.z);
         }
     }
 
     private static void colocarOrbes(MinecraftServer servidor, ServerPlayer jogador) {
-        ServerLevel mundo = servidor.m_129783_();
-        if (jogador.m_9236_() != mundo) {
+        ServerLevel mundo = servidor.overworld();
+        if (jogador.level() != mundo) {
             return;
         }
         Dados dados = Dados.obter(servidor);
         for (int i = 0; i < 7; ++i) {
             Orbe orbe;
             BlockPos coluna;
-            if (dados.colocada[i] || Math.hypot((double)dados.x[i] - jogador.m_20185_(), (double)dados.z[i] - jogador.m_20189_()) > 80.0 || !mundo.m_46805_(coluna = new BlockPos(dados.x[i], 64, dados.z[i])) || (orbe = (Orbe)((EntityType)DesejosMod.ORBE.get()).m_20615_((Level)mundo)) == null) continue;
+            if (dados.colocada[i] || Math.hypot((double)dados.x[i] - jogador.getX(), (double)dados.z[i] - jogador.getZ()) > 80.0 || !mundo.hasChunkAt(coluna = new BlockPos(dados.x[i], 64, dados.z[i])) || (orbe = (Orbe)((EntityType)DesejosMod.ORBE.get()).create((Level)mundo)) == null) continue;
             BlockPos chao = Chao.procurar(mundo, dados.x[i], dados.z[i], 48);
             if (chao == null) {
                 dados.esconder(mundo, i);
                 continue;
             }
             orbe.definirNumero(i);
-            orbe.m_7678_((double)chao.m_123341_() + 0.5, chao.m_123342_(), (double)chao.m_123343_() + 0.5, 0.0f, 0.0f);
-            dados.x[i] = chao.m_123341_();
-            dados.z[i] = chao.m_123343_();
-            mundo.m_7967_((Entity)orbe);
+            orbe.moveTo((double)chao.getX() + 0.5, chao.getY(), (double)chao.getZ() + 0.5, 0.0f, 0.0f);
+            dados.x[i] = chao.getX();
+            dados.z[i] = chao.getZ();
+            mundo.addFreshEntity((Entity)orbe);
             dados.colocada[i] = true;
-            dados.m_77762_();
+            dados.setDirty();
         }
     }
 
     private static void assentarOrbes(ServerPlayer jogador) {
-        ServerLevel mundo = jogador.m_284548_();
-        for (ItemEntity item : mundo.m_6443_(ItemEntity.class, jogador.m_20191_().m_82400_(32.0), i -> Eventos.numero(i.m_32055_()) >= 0 && (i.m_20096_() || i.f_19797_ > 100 || i.f_19797_ > 20 && i.m_20069_()))) {
+        ServerLevel mundo = jogador.serverLevel();
+        for (ItemEntity item : mundo.getEntitiesOfClass(ItemEntity.class, jogador.getBoundingBox().inflate(32.0), i -> Eventos.numero(i.getItem()) >= 0 && (i.onGround() || i.tickCount > 100 || i.tickCount > 20 && i.isInWater()))) {
             Orbe orbe;
-            double x = item.m_20185_();
-            double y = item.m_20186_();
-            double z = item.m_20189_();
-            if (!mundo.m_6425_(item.m_20183_()).m_76178_()) {
-                BlockPos seco = Chao.procurar(mundo, item.m_146903_(), item.m_146907_(), 32);
+            double x = item.getX();
+            double y = item.getY();
+            double z = item.getZ();
+            if (!mundo.getFluidState(item.blockPosition()).isEmpty()) {
+                BlockPos seco = Chao.procurar(mundo, item.getBlockX(), item.getBlockZ(), 32);
                 if (seco == null) {
-                    ItemStack pilha = item.m_32055_().m_41777_();
-                    item.m_146870_();
+                    ItemStack pilha = item.getItem().copy();
+                    item.discard();
                     ItemHandlerHelper.giveItemToPlayer((Player)jogador, (ItemStack)pilha);
                     continue;
                 }
-                x = (double)seco.m_123341_() + 0.5;
-                y = seco.m_123342_();
-                z = (double)seco.m_123343_() + 0.5;
+                x = (double)seco.getX() + 0.5;
+                y = seco.getY();
+                z = (double)seco.getZ() + 0.5;
             }
-            if ((orbe = (Orbe)((EntityType)DesejosMod.ORBE.get()).m_20615_((Level)mundo)) == null) {
+            if ((orbe = (Orbe)((EntityType)DesejosMod.ORBE.get()).create((Level)mundo)) == null) {
                 return;
             }
-            orbe.definirNumero(Eventos.numero(item.m_32055_()));
+            orbe.definirNumero(Eventos.numero(item.getItem()));
             orbe.definirLargada();
-            orbe.m_7678_(x, y, z, 0.0f, 0.0f);
-            mundo.m_7967_((Entity)orbe);
-            item.m_146870_();
+            orbe.moveTo(x, y, z, 0.0f, 0.0f);
+            mundo.addFreshEntity((Entity)orbe);
+            item.discard();
         }
     }
 
     private static void procurarRitual(ServerPlayer jogador) {
-        ServerLevel mundo = jogador.m_284548_();
-        List soltas = mundo.m_6443_(Orbe.class, jogador.m_20191_().m_82400_(16.0), orbe -> orbe.f_19797_ > 30);
+        ServerLevel mundo = jogador.serverLevel();
+        List soltas = mundo.getEntitiesOfClass(Orbe.class, jogador.getBoundingBox().inflate(16.0), orbe -> orbe.tickCount > 30);
         for (Orbe centro : soltas) {
             Orbe[] sete = new Orbe[7];
             int achadas = 0;
             for (Orbe orbe2 : soltas) {
-                if (sete[orbe2.numero()] != null || !(orbe2.m_20270_(centro) <= 5.0f)) continue;
+                if (sete[orbe2.numero()] != null || !(orbe2.distanceTo(centro) <= 5.0f)) continue;
                 sete[orbe2.numero()] = orbe2;
                 ++achadas;
             }
             if (achadas < 7) continue;
-            Dragao dragao = (Dragao)((EntityType)DesejosMod.DRAGAO.get()).m_20615_((Level)mundo);
+            Dragao dragao = (Dragao)((EntityType)DesejosMod.DRAGAO.get()).create((Level)mundo);
             if (dragao == null) {
                 return;
             }
-            dragao.m_7678_(centro.m_20185_(), centro.m_20186_(), centro.m_20189_(), 0.0f, 0.0f);
+            dragao.moveTo(centro.getX(), centro.getY(), centro.getZ(), 0.0f, 0.0f);
             dragao.invocarPor(jogador);
-            mundo.m_7967_((Entity)dragao);
+            mundo.addFreshEntity((Entity)dragao);
             for (Orbe orbe3 : new ArrayList<Orbe>(List.of(sete))) {
-                orbe3.m_146870_();
+                orbe3.discard();
             }
-            Dados.obter(jogador.f_8924_).sortear(jogador.f_8924_.m_129783_(), centro.m_20183_());
+            Dados.obter(jogador.server).sortear(jogador.server.overworld(), centro.blockPosition());
             return;
         }
     }
 
     @SubscribeEvent
     public static void aoRegistrarComandos(RegisterCommandsEvent event) {
-        event.getDispatcher().register((LiteralArgumentBuilder)((LiteralArgumentBuilder)((LiteralArgumentBuilder)Commands.m_82127_((String)"desejos").requires(s -> s.m_6761_(2))).then(Commands.m_82127_((String)"dar").executes(ctx -> {
-            ServerPlayer jogador = ((CommandSourceStack)ctx.getSource()).m_81375_();
+        event.getDispatcher().register((LiteralArgumentBuilder)((LiteralArgumentBuilder)((LiteralArgumentBuilder)Commands.literal((String)"desejos").requires(s -> s.hasPermission(2))).then(Commands.literal((String)"dar").executes(ctx -> {
+            ServerPlayer jogador = ((CommandSourceStack)ctx.getSource()).getPlayerOrException();
             DesejosMod.ORBES.forEach(arg_0 -> Eventos.lambda$aoRegistrarComandos$3((Player)jogador, arg_0));
             return 1;
-        }))).then(Commands.m_82127_((String)"onde").executes(ctx -> {
-            Dados d = Dados.obter(((CommandSourceStack)ctx.getSource()).m_81377_());
+        }))).then(Commands.literal((String)"onde").executes(ctx -> {
+            Dados d = Dados.obter(((CommandSourceStack)ctx.getSource()).getServer());
             for (int i = 0; i < 7; ++i) {
                 String linha = "Orbe " + (i + 1) + ": X " + d.x[i] + " Z " + d.z[i];
-                ((CommandSourceStack)ctx.getSource()).m_288197_(() -> Component.m_237113_((String)linha), false);
+                ((CommandSourceStack)ctx.getSource()).sendSuccess(() -> Component.literal((String)linha), false);
             }
             return 1;
         })));
@@ -222,23 +222,23 @@ public final class Eventos {
         }
         Player jogador = event.player;
         boolean encolhido = Eventos.encolhido(jogador);
-        boolean fixar = encolhido && !jogador.m_20159_() && !jogador.m_5803_() && !jogador.m_21255_() && !jogador.m_6069_() && (!jogador.m_20069_() || !jogador.m_20142_());
+        boolean fixar = encolhido && !jogador.isPassenger() && !jogador.isSleeping() && !jogador.isFallFlying() && !jogador.isSwimming() && (!jogador.isInWater() || !jogador.isSprinting());
         CompoundTag marca = jogador.getPersistentData();
         if (fixar) {
-            jogador.setForcedPose(jogador.m_6144_() ? Pose.CROUCHING : Pose.STANDING);
-            marca.m_128379_("desejos_postura", true);
-        } else if (marca.m_128471_("desejos_postura")) {
+            jogador.setForcedPose(jogador.isShiftKeyDown() ? Pose.CROUCHING : Pose.STANDING);
+            marca.putBoolean("desejos_postura", true);
+        } else if (marca.getBoolean("desejos_postura")) {
             jogador.setForcedPose(null);
-            marca.m_128473_("desejos_postura");
+            marca.remove("desejos_postura");
         }
-        float altura = jogador.m_20206_();
-        if (encolhido && altura > 1.0f || !encolhido && altura < 1.0f && jogador.m_20089_() == Pose.STANDING) {
-            jogador.m_6210_();
+        float altura = jogador.getBbHeight();
+        if (encolhido && altura > 1.0f || !encolhido && altura < 1.0f && jogador.getPose() == Pose.STANDING) {
+            jogador.refreshDimensions();
         }
     }
 
     private static boolean encolhido(Player jogador) {
-        return jogador.m_9236_().f_46443_ ? Cliente.encolhido(jogador.m_19879_()) : Desejos.poderes(jogador).m_128471_("encolhido");
+        return jogador.level().isClientSide ? Cliente.encolhido(jogador.getId()) : Desejos.poderes(jogador).getBoolean("encolhido");
     }
 
     @SubscribeEvent
@@ -249,7 +249,7 @@ public final class Eventos {
             return;
         }
         if (Eventos.encolhido(jogador)) {
-            event.setNewSize(event.getNewSize().m_20388_(0.5f));
+            event.setNewSize(event.getNewSize().scale(0.5f));
             event.setNewEyeHeight(event.getNewEyeHeight() * 0.5f);
         }
     }

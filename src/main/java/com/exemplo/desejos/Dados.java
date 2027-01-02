@@ -25,20 +25,20 @@ extends SavedData {
     private boolean sorteado;
 
     public static Dados obter(MinecraftServer servidor) {
-        Dados dados = (Dados)servidor.m_129783_().m_8895_().m_164861_(Dados::carregar, Dados::new, "desejos");
+        Dados dados = (Dados)servidor.overworld().getDataStorage().computeIfAbsent(Dados::carregar, Dados::new, "desejos");
         if (!dados.sorteado) {
-            dados.sortear(servidor.m_129783_(), servidor.m_129783_().m_220360_());
+            dados.sortear(servidor.overworld(), servidor.overworld().getSharedSpawnPos());
         }
         return dados;
     }
 
     public void sortear(ServerLevel mundo, BlockPos centro) {
-        double base = mundo.f_46441_.m_188500_() * Math.PI * 2.0;
+        double base = mundo.random.nextDouble() * Math.PI * 2.0;
         for (int i = 0; i < 7; ++i) {
             this.escolher(mundo, i, centro, base + (double)i * Math.PI * 2.0 / 7.0);
         }
         this.sorteado = true;
-        this.m_77762_();
+        this.setDirty();
     }
 
     public void registrar(int i, int novoX, int novoZ) {
@@ -48,20 +48,20 @@ extends SavedData {
         this.x[i] = novoX;
         this.z[i] = novoZ;
         this.colocada[i] = true;
-        this.m_77762_();
+        this.setDirty();
     }
 
     public void esconder(ServerLevel mundo, int i) {
-        this.escolher(mundo, i, mundo.m_220360_(), mundo.f_46441_.m_188500_() * Math.PI * 2.0);
-        this.m_77762_();
+        this.escolher(mundo, i, mundo.getSharedSpawnPos(), mundo.random.nextDouble() * Math.PI * 2.0);
+        this.setDirty();
     }
 
     private void escolher(ServerLevel mundo, int i, BlockPos centro, double rumo) {
         for (int tentativa = 0; tentativa < 40; ++tentativa) {
-            double angulo = rumo + (mundo.f_46441_.m_188500_() - 0.5) * (0.3 + (double)tentativa * 0.03);
-            int distancia = 1500 + mundo.f_46441_.m_188503_(2500);
-            this.x[i] = centro.m_123341_() + (int)(Math.cos(angulo) * (double)distancia);
-            this.z[i] = centro.m_123343_() + (int)(Math.sin(angulo) * (double)distancia);
+            double angulo = rumo + (mundo.random.nextDouble() - 0.5) * (0.3 + (double)tentativa * 0.03);
+            int distancia = 1500 + mundo.random.lambda$static$0(2500);
+            this.x[i] = centro.getX() + (int)(Math.cos(angulo) * (double)distancia);
+            this.z[i] = centro.getZ() + (int)(Math.sin(angulo) * (double)distancia);
             if (Chao.pareceSeco(mundo, this.x[i], this.z[i])) break;
         }
         this.colocada[i] = false;
@@ -70,19 +70,19 @@ extends SavedData {
     private static Dados carregar(CompoundTag tag) {
         Dados d = new Dados();
         for (int i = 0; i < 7; ++i) {
-            d.x[i] = tag.m_128451_("x" + i);
-            d.z[i] = tag.m_128451_("z" + i);
-            d.colocada[i] = tag.m_128471_("c" + i);
+            d.x[i] = tag.getInt("x" + i);
+            d.z[i] = tag.getInt("z" + i);
+            d.colocada[i] = tag.getBoolean("c" + i);
         }
         d.sorteado = true;
         return d;
     }
 
-    public CompoundTag m_7176_(CompoundTag tag) {
+    public CompoundTag save(CompoundTag tag) {
         for (int i = 0; i < 7; ++i) {
-            tag.m_128405_("x" + i, this.x[i]);
-            tag.m_128405_("z" + i, this.z[i]);
-            tag.m_128379_("c" + i, this.colocada[i]);
+            tag.putInt("x" + i, this.x[i]);
+            tag.putInt("z" + i, this.z[i]);
+            tag.putBoolean("c" + i, this.colocada[i]);
         }
         return tag;
     }

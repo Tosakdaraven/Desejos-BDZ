@@ -63,7 +63,7 @@ public class DesejosMod {
     }
 
     private void aoMontarAbas(BuildCreativeModeTabContentsEvent event) {
-        if (event.getTabKey() == CreativeModeTabs.f_256869_) {
+        if (event.getTabKey() == CreativeModeTabs.TOOLS_AND_UTILITIES) {
             event.accept(RADAR);
             ORBES.forEach(arg_0 -> ((BuildCreativeModeTabContentsEvent)event).accept(arg_0));
         }
@@ -71,12 +71,12 @@ public class DesejosMod {
 
     static {
         for (int i = 1; i <= 7; ++i) {
-            ORBES.add((RegistryObject<Item>)ITENS.register("orbe_" + i, () -> new Item(new Item.Properties().m_41487_(1).m_41486_())));
+            ORBES.add((RegistryObject<Item>)ITENS.register("orbe_" + i, () -> new Item(new Item.Properties().stacksTo(1).fireResistant())));
         }
-        RADAR = ITENS.register("radar", () -> new Item(new Item.Properties().m_41487_(1)));
-        ORBE = ENTIDADES.register("orbe", () -> EntityType.Builder.m_20704_(Orbe::new, (MobCategory)MobCategory.MISC).m_20699_(0.55f, 0.55f).m_20702_(10).m_20719_().m_20712_("orbe"));
-        DRAGAO = ENTIDADES.register("dragao", () -> EntityType.Builder.m_20704_(Dragao::new, (MobCategory)MobCategory.MISC).m_20699_(2.0f, 2.0f).m_20702_(16).m_20719_().m_20716_().m_20712_("dragao"));
-        VOZ = SONS.register("voz", () -> SoundEvent.m_262824_((ResourceLocation)new ResourceLocation(MODID, "voz")));
+        RADAR = ITENS.register("radar", () -> new Item(new Item.Properties().stacksTo(1)));
+        ORBE = ENTIDADES.register("orbe", () -> EntityType.Builder.of(Orbe::new, (MobCategory)MobCategory.MISC).sized(0.55f, 0.55f).clientTrackingRange(10).fireImmune().build("orbe"));
+        DRAGAO = ENTIDADES.register("dragao", () -> EntityType.Builder.of(Dragao::new, (MobCategory)MobCategory.MISC).sized(2.0f, 2.0f).clientTrackingRange(16).fireImmune().updateInterval().build("dragao"));
+        VOZ = SONS.register("voz", () -> SoundEvent.createVariableRangeEvent((ResourceLocation)new ResourceLocation(MODID, "voz")));
     }
 }
 

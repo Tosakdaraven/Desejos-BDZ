@@ -24,14 +24,14 @@ public class DesenhoOrbe
 extends EntityRenderer<Orbe> {
     public DesenhoOrbe(EntityRendererProvider.Context contexto) {
         super(contexto);
-        this.f_114477_ = 0.25f;
+        this.shadowRadius = 0.25f;
     }
 
     public void render(Orbe orbe, float giro, float parcial, PoseStack pose, MultiBufferSource buffers, int luz) {
         Vec3 centro = new Vec3(0.0, 0.26, 0.0);
-        Formas.bola(pose, buffers.m_6299_(Formas.SOLIDO), centro, 0.26, 1315356, 255, luz);
-        Formas.bola(pose, buffers.m_6299_(Formas.SOLIDO), centro.m_82520_(0.11, 0.15, 0.15), 0.045, 0xF0F0FF, 255, 0xF000F0);
-        Formas.bola(pose, buffers.m_6299_(Formas.VIDRO), centro, 0.3, 8016072, 60, 0xF000F0);
+        Formas.bola(pose, buffers.getBuffer(Formas.SOLIDO), centro, 0.26, 1315356, 255, luz);
+        Formas.bola(pose, buffers.getBuffer(Formas.SOLIDO), centro.add(0.11, 0.15, 0.15), 0.045, 0xF0F0FF, 255, 0xF000F0);
+        Formas.bola(pose, buffers.getBuffer(Formas.VIDRO), centro, 0.3, 8016072, 60, 0xF000F0);
     }
 
     public ResourceLocation getTextureLocation(Orbe orbe) {
