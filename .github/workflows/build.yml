@@ -1,5 +1,7 @@
-name: Compilar mod
-on: [push, workflow_dispatch]
+name: Build
+on:
+  push:
+  workflow_dispatch:
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -9,14 +11,16 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@v3
         with:
           gradle-version: '8.8'
       - name: Compilar
         run: |
-          cd "$(dirname "$(find . -name build.gradle | head -n 1)")"
-          gradle build --stacktrace
+          DIR=$(dirname "$(find . -name build.gradle -print -quit)")
+          cd "$DIR"
+          gradle build --no-daemon
       - uses: actions/upload-artifact@v4
         with:
           name: mod-desejos
           path: '**/build/libs/*.jar'
+          if-no-files-found: error
