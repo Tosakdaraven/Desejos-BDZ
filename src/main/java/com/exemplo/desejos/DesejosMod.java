@@ -75,7 +75,7 @@ public class DesejosMod {
         }
         RADAR = ITENS.register("radar", () -> new Item(new Item.Properties().stacksTo(1)));
         ORBE = ENTIDADES.register("orbe", () -> EntityType.Builder.of(Orbe::new, (MobCategory)MobCategory.MISC).sized(0.55f, 0.55f).clientTrackingRange(10).fireImmune().build("orbe"));
-        DRAGAO = ENTIDADES.register("dragao", () -> EntityType.Builder.of(Dragao::new, (MobCategory)MobCategory.MISC).sized(2.0f, 2.0f).clientTrackingRange(16).fireImmune().updateInterval().build("dragao"));
+        DRAGAO = ENTIDADES.register("dragao", () -> EntityType.Builder.of(Dragao::new, (MobCategory)MobCategory.MISC).sized(2.0f, 2.0f).clientTrackingRange(16).fireImmune().noSave().build("dragao"));
         VOZ = SONS.register("voz", () -> SoundEvent.createVariableRangeEvent((ResourceLocation)new ResourceLocation(MODID, "voz")));
     }
 }

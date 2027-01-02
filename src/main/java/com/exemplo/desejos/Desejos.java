@@ -129,14 +129,14 @@ public final class Desejos {
                 jogador.refreshDimensions();
                 Rede.enviarPoderes(new Rede.Poderes(jogador.getId(), encolher, Desejos.poderes((Player)jogador).getBoolean("pulo_duplo")));
                 if (encolher) break;
-                jogador.lambda$performCommand$0((Component)Component.literal((String)"Desejo concedido: Voltar ao tamanho normal"));
+                jogador.sendSystemMessage((Component)Component.literal((String)"Desejo concedido: Voltar ao tamanho normal"));
                 return;
             }
             default: {
                 Desejos.pararColisao(jogador.server);
             }
         }
-        jogador.lambda$performCommand$0((Component)Component.literal((String)("Desejo concedido: " + NOMES[desejo])));
+        jogador.sendSystemMessage((Component)Component.literal((String)("Desejo concedido: " + NOMES[desejo])));
     }
 
     private static void dar(ServerPlayer jogador, Item item, int quantidade) {
@@ -155,7 +155,7 @@ public final class Desejos {
             ((SavedData)dados).setDirty();
         }
         catch (ReflectiveOperationException erro) {
-            servidor.lambda$performCommand$0((Component)Component.literal((String)("N\u00e3o consegui falar com o mod Colisao: " + String.valueOf(erro))));
+            servidor.sendSystemMessage((Component)Component.literal((String)("N\u00e3o consegui falar com o mod Colisao: " + String.valueOf(erro))));
         }
     }
 
@@ -179,7 +179,7 @@ public final class Desejos {
         }
         AttributeInstance vida = jogador.getAttribute(Attributes.MAX_HEALTH);
         if (p.getBoolean("vida") && vida != null && vida.getModifier(VIDA) == null) {
-            vida.getModifiersOrEmpty(new AttributeModifier(VIDA, "desejo", 60.0, AttributeModifier.Operation.ADDITION));
+            vida.addTransientModifier(new AttributeModifier(VIDA, "desejo", 60.0, AttributeModifier.Operation.ADDITION));
         }
     }
 

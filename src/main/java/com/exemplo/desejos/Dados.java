@@ -59,7 +59,7 @@ extends SavedData {
     private void escolher(ServerLevel mundo, int i, BlockPos centro, double rumo) {
         for (int tentativa = 0; tentativa < 40; ++tentativa) {
             double angulo = rumo + (mundo.random.nextDouble() - 0.5) * (0.3 + (double)tentativa * 0.03);
-            int distancia = 1500 + mundo.random.lambda$static$0(2500);
+            int distancia = 1500 + mundo.random.nextInt(2500);
             this.x[i] = centro.getX() + (int)(Math.cos(angulo) * (double)distancia);
             this.z[i] = centro.getZ() + (int)(Math.sin(angulo) * (double)distancia);
             if (Chao.pareceSeco(mundo, this.x[i], this.z[i])) break;

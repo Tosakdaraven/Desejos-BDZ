@@ -82,12 +82,12 @@ extends Entity {
     }
 
     private void mudarFase(int fase) {
-        this.entityData.packDirty(FASE, (Object)fase);
+        this.entityData.set(FASE, (Object)fase);
         this.tempo = 0;
     }
 
-    public void updateRenderSubState(EntityDataAccessor<?> chave) {
-        super.updateRenderSubState(chave);
+    public void onSyncedDataUpdated(EntityDataAccessor<?> chave) {
+        super.onSyncedDataUpdated(chave);
         if (this.level().isClientSide && FASE.equals(chave)) {
             this.tempo = 0;
         }

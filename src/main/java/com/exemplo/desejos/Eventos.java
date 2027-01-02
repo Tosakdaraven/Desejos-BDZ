@@ -174,7 +174,7 @@ public final class Eventos {
 
     private static void procurarRitual(ServerPlayer jogador) {
         ServerLevel mundo = jogador.serverLevel();
-        List soltas = mundo.getEntitiesOfClass(Orbe.class, jogador.getBoundingBox().inflate(16.0), orbe -> orbe.tickCount > 30);
+        List<Orbe> soltas = mundo.getEntitiesOfClass(Orbe.class, jogador.getBoundingBox().inflate(16.0), orbe -> orbe.tickCount > 30);
         for (Orbe centro : soltas) {
             Orbe[] sete = new Orbe[7];
             int achadas = 0;

@@ -46,13 +46,13 @@ extends Screen {
 
     protected void init() {
         if (this.locais || this.confirmando()) {
-            this.addRenderableWidget((GuiEventListener)Button.builder((Component)Component.literal((String)"< Voltar"), b -> this.voltar()).build(this.width / 2 - 110, 24, 80, 20).build());
+            this.addRenderableWidget((GuiEventListener)Button.builder((Component)Component.literal((String)"< Voltar"), b -> this.voltar()).bounds(this.width / 2 - 110, 24, 80, 20).build());
         }
         if (this.confirmando()) {
             this.addRenderableWidget((GuiEventListener)Button.builder((Component)Component.literal((String)"Sim, confirmar"), b -> {
                 Rede.escolher(this.dragao, this.desejo, this.detalhe);
                 this.onClose();
-            }).build(this.width / 2 - 100, this.height / 2 + 14, 200, 20).build());
+            }).bounds(this.width / 2 - 100, this.height / 2 + 14, 200, 20).build());
         }
     }
 
@@ -138,12 +138,12 @@ extends Screen {
         return true;
     }
 
-    public boolean renderBackground(double x, double y, int botao) {
+    public boolean mouseReleased(double x, double y, int botao) {
         this.arrastando = false;
-        return super.renderBackground(x, y, botao);
+        return super.mouseReleased(x, y, botao);
     }
 
-    public void getText(GuiGraphics g, int mouseX, int mouseY, float parcial) {
+    public void render(GuiGraphics g, int mouseX, int mouseY, float parcial) {
         g.fill(0, 0, this.width, this.height, -1342177280);
         g.drawCenteredString(this.font, this.title, this.width / 2, 10, 0xFFFFFF);
         if (this.confirmando()) {
@@ -153,7 +153,7 @@ extends Screen {
         } else {
             this.lista(g, mouseX, mouseY);
         }
-        super.getText(g, mouseX, mouseY, parcial);
+        super.render(g, mouseX, mouseY, parcial);
     }
 
     private void lista(GuiGraphics g, int mouseX, int mouseY) {

@@ -43,7 +43,7 @@ extends EntityRenderer<Dragao> {
         float t = (float)dragao.tickCount + parcial;
         float tempo = (float)dragao.tempo + parcial;
         pose.pushPose();
-        pose.lambda$new$0(Axis.YP.rotationDegrees(-dragao.getYRot()));
+        pose.mulPose(Axis.YP.rotationDegrees(-dragao.getYRot()));
         switch (dragao.fase()) {
             case 0: {
                 this.ritual(pose, buffers, t, tempo);
@@ -52,7 +52,7 @@ extends EntityRenderer<Dragao> {
             case 1: {
                 this.circulo(pose, buffers, t, 1.0f);
                 float x = Mth.clamp((float)(tempo / 220.0f), (float)0.0f, (float)1.0f);
-                float avanco = Mth.smoothstepDerivative((float)0.5f, (float)x, (float)DesenhoDragao.suave(x));
+                float avanco = Mth.lerp((float)0.5f, (float)x, (float)DesenhoDragao.suave(x));
                 this.corpo(pose, buffers, t, avanco, 0.15f, 255);
                 break;
             }
@@ -110,7 +110,7 @@ extends EntityRenderer<Dragao> {
             Vec3 direcao = new Vec3((double)Mth.cos((float)a), 0.0, (double)Mth.sin((float)a));
             Vec3 p = direcao.scale(2.2 + (double)d).add(0.0, 1.8 + (double)(subida * 45.0f), 0.0);
             this.orbe(pose, buffers, p, 1.0f);
-            Vec3 rastro = d > 0.0f ? p.multiply(direcao.scale((double)Math.min(d, 10.0f))) : p.subtract(0.0, (double)Math.min(10.0f, subida * (1.0f - subida) * 30.0f), 0.0);
+            Vec3 rastro = d > 0.0f ? p.subtract(direcao.scale((double)Math.min(d, 10.0f))) : p.subtract(0.0, (double)Math.min(10.0f, subida * (1.0f - subida) * 30.0f), 0.0);
             Formas.barra(pose, buffers.getBuffer(Formas.VIDRO), p, rastro, 0.5, 0.02, 12101887, 150, 0xF000F0);
         }
     }
@@ -135,18 +135,17 @@ extends EntityRenderer<Dragao> {
         }
         VertexConsumer vc = buffers.getBuffer(alfa >= 255 ? Formas.SOLIDO : Formas.VIDRO);
         int n = 240;
-        float frente = Mth.smoothstepDerivative((float)surgido, (float)-0.09f, (float)1.0f);
+        float frente = Mth.lerp((float)surgido, (float)-0.09f, (float)1.0f);
         for (int i = 0; i < n; ++i) {
             Vec3 b;
             Vec3 a;
             float s0 = (float)i / (float)n;
             float s1 = ((float)i + 1.25f) / (float)n;
             float q = frente - (1.0f - s0);
-            if (q < -0.09f || (a = DesenhoDragao.caminho(q, t)).lengthSqr(b = DesenhoDragao.caminho(frente - (1.0f - s1), t)) < 0.001) continue;
+            if (q < -0.09f || (a = DesenhoDragao.caminho(q, t)).distanceToSqr(b = DesenhoDragao.caminho(frente - (1.0f - s1), t)) < 0.001) continue;
             double g0 = 0.3 + 2.4 * (double)Mth.sin((float)((float)Math.PI * Math.min(0.78f, s0 * 0.75f + 0.03f)));
             Formas.barra(pose, vc, a, b, g0, g0, i % 2 == 0 ? 0xF2F2F6 : 13224920, alfa, 0xF000F0);
             if (i % 6 == 0) {
-                // espinho dorsal segmentado + barbatanas laterais
                 Vec3 baseEspinho = a.add(0.0, g0 * 0.38, 0.0);
                 Vec3 meioEspinho = a.add(0.0, g0 * 0.85, -0.25);
                 Formas.barra(pose, vc, baseEspinho, meioEspinho, 0.5, 0.3, 10132654, alfa, 0xF000F0);
@@ -157,7 +156,6 @@ extends EntityRenderer<Dragao> {
                 }
             }
             if (i % 8 == 0) {
-                // placa da barriga (escama clara segmentada)
                 Formas.barra(pose, vc, a.add(0.0, -g0 * 0.42, 0.15), b.add(0.0, -g0 * 0.42, 0.15),
                         g0 * 0.62, g0 * 0.62, 0xE8E4D8, alfa, 0xF000F0);
             }
@@ -174,7 +172,7 @@ extends EntityRenderer<Dragao> {
         Vec3 cabeca = DesenhoDragao.caminho(frente, t);
         pose.pushPose();
         pose.translate(cabeca.x, cabeca.y, cabeca.z);
-        pose.lambda$new$0(Axis.XP.rotationDegrees(-70.0f * (1.0f - DesenhoDragao.suave((surgido - 0.65f) / 0.35f))));
+        pose.mulPose(Axis.XP.rotationDegrees(-70.0f * (1.0f - DesenhoDragao.suave((surgido - 0.65f) / 0.35f))));
         this.cabeca(pose, buffers, Vec3.ZERO, t, boca, alfa, surgido >= 1.0f);
         pose.popPose();
     }
@@ -221,13 +219,11 @@ extends EntityRenderer<Dragao> {
         Formas.barra(pose, vc, c.add(0.0, 0.4, 1.8), c.add(0.0, -0.1, 5.2), 2.4, 1.5, 0xF2F2F6, alfa, 0xF000F0);
         Vec3 queixo = c.add(0.0, -1.5 - (double)boca * 1.8, 4.6);
         Formas.barra(pose, vc, c.add(0.0, -1.2, 0.0), queixo, 2.0, 1.0, 13224920, alfa, 0xF000F0);
-        // lingua quando abre a boca
         if (boca > 0.05f) {
             Formas.barra(pose, vc, c.add(0.0, -1.35 - (double)boca * 0.9, 1.2),
                     c.add(0.0, -1.7 - (double)boca * 1.5, 5.6), 0.85, 0.25, 0x8E2F3C, alfa, 0xF000F0);
         }
         for (int lado = -1; lado <= 1; lado += 2) {
-            // presas grandes + fileira de dentes de cima e de baixo
             Formas.barra(pose, vc, c.add((double)lado * 0.55, -0.5, 4.7), c.add((double)lado * 0.55, -1.6, 4.9), 0.3, 0.02, 10132654, alfa, 0xF000F0);
             for (int dente = 0; dente < 7; ++dente) {
                 double zz = 1.6 + dente * 0.45;
@@ -236,10 +232,8 @@ extends EntityRenderer<Dragao> {
                 Formas.barra(pose, vc, c.add(xx * 0.85, -1.45 - (double)boca * 1.1, zz),
                         c.add(xx * 0.85, -0.95 - (double)boca * 1.1, zz + 0.08), 0.18, 0.02, 0xFFFFFF, alfa, 0xF000F0);
             }
-            // narina e sobrancelha ossea sobre o olho
             Formas.bola(pose, vc, c.add((double)lado * 0.42, 0.28, 5.05), 0.24, 328970, alfa, 0xF000F0);
             Formas.barra(pose, vc, c.add((double)lado * 1.15, 1.55, 2.9), c.add((double)lado * 1.75, 1.35, 1.2), 0.42, 0.2, 10132654, alfa, 0xF000F0);
-            // juba de espinhos atras da cabeca
             for (int juba = 0; juba < 5; ++juba) {
                 Vec3 inicioJuba = c.add((double)lado * (0.5 + juba * 0.32), 1.5 - juba * 0.42, -1.3);
                 Formas.barra(pose, vc, inicioJuba, inicioJuba.add((double)lado * 0.7, 1.15, -1.5), 0.34, 0.02, 0xF2F2F6, alfa, 0xF000F0);

@@ -67,11 +67,11 @@ extends Entity {
     }
 
     public void definirNumero(int numero) {
-        this.entityData.packDirty(NUMERO, (Object)numero);
+        this.entityData.set(NUMERO, (Object)numero);
     }
 
     public void definirLargada() {
-        this.entityData.packDirty(LARGADA, (Object)true);
+        this.entityData.set(LARGADA, (Object)true);
     }
 
     public int numero() {
@@ -83,7 +83,7 @@ extends Entity {
         Level level;
         super.tick();
         if (this.level().isClientSide) {
-            if (!((Boolean)this.entityData.get(LARGADA)).booleanValue() && this.random.lambda$static$0(8) == 0) {
+            if (!((Boolean)this.entityData.get(LARGADA)).booleanValue() && this.random.nextInt(8) == 0) {
                 this.level().addParticle((ParticleOptions)ParticleTypes.SQUID_INK, this.getX() + (this.random.nextDouble() - 0.5), this.getY() + 0.5, this.getZ() + (this.random.nextDouble() - 0.5), 0.0, 0.02, 0.0);
             }
             return;
@@ -113,7 +113,7 @@ extends Entity {
         }
     }
 
-    public InteractionResult readAdditionalSaveData(Player jogador, InteractionHand mao) {
+    public InteractionResult interact(Player jogador, InteractionHand mao) {
         if (!this.level().isClientSide && !this.isRemoved()) {
             ItemHandlerHelper.giveItemToPlayer((Player)jogador, (ItemStack)new ItemStack((ItemLike)DesejosMod.ORBES.get((Integer)this.entityData.get(NUMERO)).get()));
             this.level().playSound(null, this.blockPosition(), SoundEvents.BEACON_POWER_SELECT, SoundSource.PLAYERS, 1.0f, 0.6f);
