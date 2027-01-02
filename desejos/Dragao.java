@@ -1,0 +1,189 @@
+/*
+ * Decompiled with CFR 0.152.
+ * 
+ * Could not load the following classes:
+ *  net.minecraft.core.particles.ParticleOptions
+ *  net.minecraft.core.particles.ParticleTypes
+ *  net.minecraft.nbt.CompoundTag
+ *  net.minecraft.network.chat.Component
+ *  net.minecraft.network.protocol.Packet
+ *  net.minecraft.network.protocol.game.ClientGamePacketListener
+ *  net.minecraft.network.protocol.game.ClientboundSetTitleTextPacket
+ *  net.minecraft.network.syncher.EntityDataAccessor
+ *  net.minecraft.network.syncher.EntityDataSerializer
+ *  net.minecraft.network.syncher.EntityDataSerializers
+ *  net.minecraft.network.syncher.SynchedEntityData
+ *  net.minecraft.server.level.ServerPlayer
+ *  net.minecraft.sounds.SoundEvent
+ *  net.minecraft.sounds.SoundEvents
+ *  net.minecraft.sounds.SoundSource
+ *  net.minecraft.world.entity.Entity
+ *  net.minecraft.world.entity.EntityType
+ *  net.minecraft.world.level.Level
+ *  net.minecraft.world.phys.AABB
+ *  net.minecraftforge.fml.ModList
+ *  net.minecraftforge.network.NetworkHooks
+ */
+package com.exemplo.desejos;
+
+import com.exemplo.desejos.Desejos;
+import com.exemplo.desejos.DesejosMod;
+import com.exemplo.desejos.Rede;
+import java.util.UUID;
+import net.minecraft.core.particles.ParticleOptions;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.game.ClientGamePacketListener;
+import net.minecraft.network.protocol.game.ClientboundSetTitleTextPacket;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializer;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.AABB;
+import net.minecraftforge.fml.ModList;
+import net.minecraftforge.network.NetworkHooks;
+
+public class Dragao
+extends Entity {
+    public static final int RITUAL = 0;
+    public static final int SURGINDO = 1;
+    public static final int ESPERANDO = 2;
+    public static final int PARTINDO = 3;
+    public static final int T_RITUAL = 100;
+    public static final int T_SURGIR = 220;
+    public static final int T_PARTIR = 200;
+    private static final EntityDataAccessor<Integer> FASE = SynchedEntityData.m_135353_(Dragao.class, (EntityDataSerializer)EntityDataSerializers.f_135028_);
+    public int tempo;
+    private UUID invocador;
+    private int desejo = -1;
+    private int detalhe;
+
+    public Dragao(EntityType<? extends Dragao> tipo, Level mundo) {
+        super(tipo, mundo);
+        this.f_19811_ = true;
+    }
+
+    public void invocarPor(ServerPlayer jogador) {
+        this.invocador = jogador.m_20148_();
+        this.m_146922_(jogador.m_146908_() + 180.0f);
+    }
+
+    public int fase() {
+        return (Integer)this.f_19804_.m_135370_(FASE);
+    }
+
+    private void mudarFase(int fase) {
+        this.f_19804_.m_135381_(FASE, (Object)fase);
+        this.tempo = 0;
+    }
+
+    public void m_7350_(EntityDataAccessor<?> chave) {
+        super.m_7350_(chave);
+        if (this.m_9236_().f_46443_ && FASE.equals(chave)) {
+            this.tempo = 0;
+        }
+    }
+
+    public void m_8119_() {
+        super.m_8119_();
+        ++this.tempo;
+        if (this.m_9236_().f_46443_) {
+            if (this.fase() == 0) {
+                this.m_9236_().m_7106_((ParticleOptions)ParticleTypes.f_123765_, this.m_20185_() + (this.f_19796_.m_188500_() - 0.5) * 4.0, this.m_20186_() + 0.5, this.m_20189_() + (this.f_19796_.m_188500_() - 0.5) * 4.0, 0.0, 0.1, 0.0);
+            }
+            return;
+        }
+        ServerPlayer jogador = this.invocador == null ? null : this.m_9236_().m_7654_().m_6846_().m_11259_(this.invocador);
+        switch (this.fase()) {
+            case 0: {
+                int intervalo = Math.max(3, 20 - this.tempo / 5);
+                if (this.tempo % intervalo == 0) {
+                    this.som(SoundEvents.f_11737_, 2.0f, 0.5f + (float)this.tempo / 80.0f);
+                }
+                if (this.tempo < 100) break;
+                this.som(SoundEvents.f_12090_, 6.0f, 0.6f);
+                this.mudarFase(1);
+                break;
+            }
+            case 1: {
+                if (this.tempo < 220) break;
+                this.som((SoundEvent)DesejosMod.VOZ.get(), 8.0f, 1.0f);
+                if (jogador != null) {
+                    jogador.f_8906_.m_9829_((Packet)new ClientboundSetTitleTextPacket((Component)Component.m_237113_((String)"You Have One Wish")));
+                }
+                this.mudarFase(2);
+                break;
+            }
+            case 2: {
+                if (this.tempo >= 80 && this.tempo % 80 == 0 && jogador != null) {
+                    Rede.abrirDesejos(jogador, this.m_19879_(), ModList.get().isLoaded("colisao"));
+                }
+                if (this.tempo <= 3600) break;
+                this.mudarFase(3);
+                this.som(SoundEvents.f_11738_, 4.0f, 0.6f);
+                break;
+            }
+            default: {
+                if (this.tempo == 1) {
+                    this.som(SoundEvents.f_11736_, 6.0f, 1.4f);
+                }
+                if (this.tempo == 60) {
+                    this.som(SoundEvents.f_11932_, 6.0f, 0.5f);
+                }
+                if (this.tempo == 110) {
+                    this.som(SoundEvents.f_11932_, 6.0f, 0.6f);
+                }
+                if (this.tempo < 200) break;
+                if (jogador != null && this.desejo >= 0) {
+                    Desejos.realizar(jogador, this.desejo, this.detalhe);
+                }
+                this.m_146870_();
+            }
+        }
+    }
+
+    public void escolher(ServerPlayer jogador, int novoDesejo, int novoDetalhe) {
+        if (this.fase() != 2 || !jogador.m_20148_().equals(this.invocador)) {
+            return;
+        }
+        this.desejo = novoDesejo;
+        this.detalhe = novoDetalhe;
+        this.mudarFase(3);
+    }
+
+    private void som(SoundEvent som, float volume, float tom) {
+        this.m_9236_().m_5594_(null, this.m_20183_(), som, SoundSource.HOSTILE, volume, tom);
+    }
+
+    public AABB m_6921_() {
+        return this.m_20191_().m_82400_(80.0);
+    }
+
+    public boolean m_6783_(double distancia) {
+        return true;
+    }
+
+    protected void m_8097_() {
+        this.f_19804_.m_135372_(FASE, (Object)0);
+    }
+
+    protected void m_7378_(CompoundTag tag) {
+    }
+
+    protected void m_7380_(CompoundTag tag) {
+    }
+
+    public Packet<ClientGamePacketListener> m_5654_() {
+        return NetworkHooks.getEntitySpawningPacket((Entity)this);
+    }
+}
+
