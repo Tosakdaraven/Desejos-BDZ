@@ -46,10 +46,10 @@ extends Screen {
 
     protected void init() {
         if (this.locais || this.confirmando()) {
-            this.addRenderableWidget((GuiEventListener)Button.builder((Component)Component.literal((String)"< Voltar"), b -> this.voltar()).bounds(this.width / 2 - 110, 24, 80, 20).build());
+            this.addRenderableWidget(Button.builder((Component)Component.literal((String)"< Voltar"), b -> this.voltar()).bounds(this.width / 2 - 110, 24, 80, 20).build());
         }
         if (this.confirmando()) {
-            this.addRenderableWidget((GuiEventListener)Button.builder((Component)Component.literal((String)"Sim, confirmar"), b -> {
+            this.addRenderableWidget(Button.builder((Component)Component.literal((String)"Sim, confirmar"), b -> {
                 Rede.escolher(this.dragao, this.desejo, this.detalhe);
                 this.onClose();
             }).bounds(this.width / 2 - 100, this.height / 2 + 14, 200, 20).build());

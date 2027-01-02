@@ -82,7 +82,7 @@ extends Entity {
     }
 
     private void mudarFase(int fase) {
-        this.entityData.set(FASE, (Object)fase);
+        this.entityData.set(FASE, fase);
         this.tempo = 0;
     }
 
@@ -173,7 +173,7 @@ extends Entity {
     }
 
     protected void defineSynchedData() {
-        this.entityData.define(FASE, (Object)0);
+        this.entityData.define(FASE, 0);
     }
 
     protected void readAdditionalSaveData(CompoundTag tag) {

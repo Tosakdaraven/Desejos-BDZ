@@ -67,11 +67,11 @@ extends Entity {
     }
 
     public void definirNumero(int numero) {
-        this.entityData.set(NUMERO, (Object)numero);
+        this.entityData.set(NUMERO, numero);
     }
 
     public void definirLargada() {
-        this.entityData.set(LARGADA, (Object)true);
+        this.entityData.set(LARGADA, true);
     }
 
     public int numero() {
@@ -127,8 +127,8 @@ extends Entity {
     }
 
     protected void defineSynchedData() {
-        this.entityData.define(NUMERO, (Object)0);
-        this.entityData.define(LARGADA, (Object)false);
+        this.entityData.define(NUMERO, 0);
+        this.entityData.define(LARGADA, false);
     }
 
     protected void readAdditionalSaveData(CompoundTag tag) {

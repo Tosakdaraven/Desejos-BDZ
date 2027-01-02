@@ -36,7 +36,7 @@ extends Item {
             ServerPlayer servidorJogador = (ServerPlayer)jogador;
             jogador.displayClientMessage((Component)Component.literal((String)ItemBussola.apontar(servidorJogador)), true);
         }
-        return InteractionResultHolder.sidedSuccess((Object)jogador.getItemInHand(mao), (boolean)mundo.isClientSide);
+        return InteractionResultHolder.sidedSuccess(jogador.getItemInHand(mao), mundo.isClientSide);
     }
 
     private static String apontar(ServerPlayer jogador) {
